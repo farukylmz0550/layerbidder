@@ -181,6 +181,26 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     source.add_suffix(&reload);
     formulas.add(&source);
 
+    // Pick an external formula TOML (persisted in settings.formula_path;
+    // reload chain: chosen file → config default → embedded).
+    let pick_row = ActionRow::builder()
+        .title("Formül dosyası seç")
+        .subtitle("Harici bir .toml dosyasını aktif formül kaynağı yap")
+        .activatable(true)
+        .build();
+    let pick_btn = Button::from_icon_name("document-open-symbolic");
+    pick_btn.add_css_class("flat");
+    pick_btn.set_tooltip_text(Some("Dosya seç"));
+    pick_btn.set_valign(gtk::Align::Center);
+    {
+        let ctx = Rc::clone(ctx);
+        let page_for_cb = page.clone();
+        let source_for_cb = source.clone();
+        pick_btn.connect_clicked(move |_| pick_formula_file(&ctx, &page_for_cb, &source_for_cb));
+    }
+    pick_row.add_suffix(&pick_btn);
+    formulas.add(&pick_row);
+
     let restore = ActionRow::builder()
         .title("Varsayılan formüllere dön")
         .subtitle("Özel formül dosyanız kaldırılır")
@@ -199,12 +219,228 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     formulas.add(&restore);
     page.append(&formulas);
 
+    // ---- Backup -------------------------------------------------------
+    let backup_group = PreferencesGroup::builder()
+        .title("Yedekleme")
+        .description("Yedek ZIP’i veritabanını, aktif formül dosyasını ve \
+                      içindeki ayarları (sürüm manifest’iyle birlikte) kapsar.")
+        .build();
+
+    let backup_row = ActionRow::builder()
+        .title("Yedek oluştur")
+        .subtitle("Veritabanı + formüller + ayarlar ZIP dosyasına yazılır")
+        .activatable(true)
+        .build();
+    let backup_btn = Button::from_icon_name("document-save-symbolic");
+    backup_btn.add_css_class("flat");
+    backup_btn.set_tooltip_text(Some("Yedek oluştur"));
+    backup_btn.set_valign(gtk::Align::Center);
+    {
+        let ctx = Rc::clone(ctx);
+        let page_for_cb = page.clone();
+        backup_btn.connect_clicked(move |_| create_backup_dialog(&ctx, &page_for_cb));
+    }
+    backup_row.add_suffix(&backup_btn);
+    backup_group.add(&backup_row);
+
+    let restore_row = ActionRow::builder()
+        .title("Yedekten geri yükle")
+        .subtitle("Mevcut veriler yedektekiyle değiştirilir — önce onay alınır")
+        .activatable(true)
+        .build();
+    let restore_btn = Button::from_icon_name("document-open-symbolic");
+    restore_btn.add_css_class("flat");
+    restore_btn.set_tooltip_text(Some("Yedekten geri yükle"));
+    restore_btn.set_valign(gtk::Align::Center);
+    {
+        let ctx = Rc::clone(ctx);
+        let page_for_cb = page.clone();
+        let source_for_cb = source.clone();
+        restore_btn
+            .connect_clicked(move |_| restore_backup_dialog(&ctx, &page_for_cb, &source_for_cb));
+    }
+    restore_row.add_suffix(&restore_btn);
+    backup_group.add(&restore_row);
+    page.append(&backup_group);
+
     scrolled_clamp(&page).upcast::<gtk::Widget>()
 }
 
-/// Restoring defaults replaces the custom file → confirm first (HIG).
-fn confirm_restore(ctx: &Ctx, restore_row: &ActionRow) {
+/// Choose an external formula TOML → persist as override → reload.
+fn pick_formula_file(ctx: &Ctx, page: &gtk::Box, source_row: &ActionRow) {
+    let dialog = gtk::FileDialog::new();
+    dialog.set_title("Formül dosyası seç");
+
+    let filter = gtk::FileFilter::new();
+    filter.set_name(Some("TOML dosyaları"));
+    filter.add_pattern("*.toml");
+    filter.add_pattern("*.TOML");
+    let any = gtk::FileFilter::new();
+    any.set_name(Some("Tüm dosyalar"));
+    any.add_pattern("*");
+    let filters = gtk::gio::ListStore::new::<gtk::FileFilter>();
+    filters.append(&filter);
+    filters.append(&any);
+    dialog.set_filters(Some(&filters));
+    dialog.set_default_filter(Some(&filter));
+
+    let parent = page
+        .root()
+        .and_then(|root| root.downcast::<gtk::Window>().ok());
+    let ctx = Rc::clone(ctx);
+    let source_row = source_row.clone();
+    let callback = move |result: Result<gtk::gio::File, gtk::glib::Error>| {
+        let file = match result {
+            Ok(f) => f,
+            Err(e) => {
+                ctx.toast(&format!("Dosya açılamadı: {e}"));
+                return;
+            }
+        };
+        let Some(path) = file.path() else {
+            ctx.toast("Dosya yolu alınamadı");
+            return;
+        };
+        ctx.settings.borrow_mut().formula_path =
+            Some(path.to_string_lossy().into_owned());
+        ctx.persist();
+        ctx.reload_formulas();
+        source_row.set_subtitle(ctx.formula_source.borrow().as_str());
+        match ctx.formula_error.borrow().as_ref() {
+            Some(e) => ctx.toast(&format!("Formül hatası: {e}")),
+            None => ctx.toast("Formül dosyası etkinleştirildi"),
+        }
+    };
+    match parent {
+        Some(win) => dialog.open(Some(&win), None::<&gtk::gio::Cancellable>, callback),
+        None => dialog.open(None::<&gtk::Window>, None::<&gtk::gio::Cancellable>, callback),
+    }
+}
+
+/// Save-dialog → create a backup ZIP at the chosen location.
+fn create_backup_dialog(ctx: &Ctx, page: &gtk::Box) {
+    let dialog = gtk::FileDialog::new();
+    dialog.set_title("Yedek oluştur");
+    dialog.set_initial_name(Some("layerledger-yedek.zip"));
+
+    let filter = gtk::FileFilter::new();
+    filter.set_name(Some("ZIP arşivi"));
+    filter.add_pattern("*.zip");
+    filter.add_pattern("*.ZIP");
+    let filters = gtk::gio::ListStore::new::<gtk::FileFilter>();
+    filters.append(&filter);
+    dialog.set_filters(Some(&filters));
+    dialog.set_default_filter(Some(&filter));
+
+    let parent = page
+        .root()
+        .and_then(|root| root.downcast::<gtk::Window>().ok());
+    let ctx = Rc::clone(ctx);
+    let callback = move |result: Result<gtk::gio::File, gtk::glib::Error>| {
+        let file = match result {
+            Ok(f) => f,
+            Err(e) => {
+                ctx.toast(&format!("İptal edildi veya açılamadı: {e}"));
+                return;
+            }
+        };
+        let Some(path) = file.path() else {
+            ctx.toast("Dosya yolu alınamadı");
+            return;
+        };
+        match ctx.create_backup(&path) {
+            Ok(msg) => ctx.toast(&msg),
+            Err(e) => ctx.toast(&format!("Yedek oluşturulamadı: {e}")),
+        }
+    };
+    match parent {
+        Some(win) => dialog.save(Some(&win), None::<&gtk::gio::Cancellable>, callback),
+        None => dialog.save(None::<&gtk::Window>, None::<&gtk::gio::Cancellable>, callback),
+    }
+}
+
+/// Open-dialog → confirm (destructive) → restore over current data.
+fn restore_backup_dialog(ctx: &Ctx, page: &gtk::Box, source_row: &ActionRow) {
+    let dialog = gtk::FileDialog::new();
+    dialog.set_title("Yedekten geri yükle");
+
+    let filter = gtk::FileFilter::new();
+    filter.set_name(Some("ZIP arşivi"));
+    filter.add_pattern("*.zip");
+    filter.add_pattern("*.ZIP");
+    let any = gtk::FileFilter::new();
+    any.set_name(Some("Tüm dosyalar"));
+    any.add_pattern("*");
+    let filters = gtk::gio::ListStore::new::<gtk::FileFilter>();
+    filters.append(&filter);
+    filters.append(&any);
+    dialog.set_filters(Some(&filters));
+    dialog.set_default_filter(Some(&filter));
+
+    let parent = page
+        .root()
+        .and_then(|root| root.downcast::<gtk::Window>().ok());
+    let ctx = Rc::clone(ctx);
+    let page_for_cb = page.clone();
+    let source_for_cb = source_row.clone();
+    let callback = move |result: Result<gtk::gio::File, gtk::glib::Error>| {
+        let file = match result {
+            Ok(f) => f,
+            Err(e) => {
+                ctx.toast(&format!("Dosya açılamadı: {e}"));
+                return;
+            }
+        };
+        let Some(path) = file.path() else {
+            ctx.toast("Dosya yolu alınamadı");
+            return;
+        };
+        confirm_restore_backup(&ctx, &page_for_cb, &source_for_cb, path);
+    };
+    match parent {
+        Some(win) => dialog.open(Some(&win), None::<&gtk::gio::Cancellable>, callback),
+        None => dialog.open(None::<&gtk::Window>, None::<&gtk::gio::Cancellable>, callback),
+    }
+}
+
+/// Destructive confirmation before overwriting live data (HIG).
+fn confirm_restore_backup(
+    ctx: &Ctx,
+    page: &gtk::Box,
+    source_row: &ActionRow,
+    zip_path: std::path::PathBuf,
+) {
     let dialog = AlertDialog::builder()
+        .heading("Yedek geri yüklensin mi?")
+        .body("Mevcut veritabanı ve formül dosyası yedektekiyle değiştirilir. \
+               Bu işlem geri alınamaz.")
+        .build();
+
+    dialog.add_response("cancel", "Vazgeç");
+    dialog.add_response("restore", "Geri Yükle");
+    dialog.set_response_appearance("restore", ResponseAppearance::Destructive);
+    dialog.set_default_response(Some("cancel"));
+    dialog.set_close_response("cancel");
+
+    let ctx = Rc::clone(ctx);
+    let source_for_cb = source_row.clone();
+    dialog.connect_response(None, move |_, response| {
+        if response != "restore" {
+            return;
+        }
+        match ctx.restore_backup(&zip_path) {
+            Ok(()) => {
+                source_for_cb.set_subtitle(ctx.formula_source.borrow().as_str());
+                ctx.toast("Yedek geri yüklendi");
+            }
+            Err(e) => ctx.toast(&format!("Geri yüklenemedi: {e}")),
+        }
+    });
+    dialog.present(Some(page));
+}
+
+/// Restoring defaults replaces the custom file → confirm first (HIG).
+fn confirm_restore(ctx: &Ctx, restore_row: &ActionRow) {    let dialog = AlertDialog::builder()
         .heading("Varsayılan formüllere dönülsün mü?")
         .body("Özel formül dosyanız silinir ve uygulama varsayılan \
                hesaplama mantığına geri döner.")

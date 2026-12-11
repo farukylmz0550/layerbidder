@@ -153,4 +153,78 @@ impl AppCtx {
         self.reload_formulas();
         Ok(())
     }
+
+    /// Create a backup ZIP (database + active formula file + settings)
+    /// at `out_path`. Returns a short summary for the toast.
+    pub fn create_backup(&self, out_path: &std::path::Path) -> Result<String, String> {
+        // Make sure every committed transaction lives in the main file.
+        let _ = self
+            .store
+            .borrow()
+            .conn()
+            .execute_batch("PRAGMA wal_checkpoint(TRUNCATE)");
+        let created_at: String = self
+            .store
+            .borrow()
+            .conn()
+            .query_row("SELECT datetime('now')", [], |r| r.get(0))
+            .unwrap_or_else(|_| "bilinmiyor".into());
+
+        // Active formula file: the override when set, else the config default.
+        let active_formula = self
+            .settings
+            .borrow()
+            .formula_path
+            .clone()
+            .map(PathBuf::from)
+            .unwrap_or_else(formula_file);
+
+        let manifest = layerledger_core::backup::create(
+            &db_path(),
+            &active_formula,
+            &created_at,
+            out_path,
+        )
+        .map_err(|e| e.to_string())?;
+        Ok(format!(
+            "{} — {} bileşen yedeklendi",
+            out_path.display(),
+            manifest.files.len()
+        ))
+    }
+
+    /// Restore a backup ZIP over the current database and formula file.
+    ///
+    /// Order matters: validate the archive first, close the open
+    /// connection, replace the files, then reopen and reload settings,
+    /// formulas and theme so the running app reflects the restore.
+    pub fn restore_backup(&self, zip_path: &std::path::Path) -> Result<(), String> {
+        // 1. Validate before touching anything on disk.
+        layerledger_core::backup::inspect(zip_path).map_err(|e| e.to_string())?;
+
+        // 2. Close the current connection (drops the WAL cleanly).
+        *self.store.borrow_mut() = Store::open_in_memory().map_err(|e| e.to_string())?;
+
+        // 3. Replace files (also removes stale -wal/-shm sidecars).
+        let restored = layerledger_core::backup::restore(zip_path, &db_path(), &formula_file());
+
+        // 4. Reopen no matter what, so the app never holds a dead store.
+        match Store::open(&db_path()) {
+            Ok(store) => *self.store.borrow_mut() = store,
+            Err(e) => {
+                return Err(match restored {
+                    Ok(_) => format!("Veritabanı açılamadı: {e}"),
+                    Err(e2) => format!("{e2}; ayrıca veritabanı açılamadı: {e}"),
+                });
+            }
+        }
+        restored.map_err(|e| e.to_string())?;
+
+        // 5. Reload everything derived from the database.
+        let settings = self.store.borrow().get_settings().map_err(|e| e.to_string())?;
+        *self.settings.borrow_mut() = settings;
+        self.reload_formulas();
+        self.apply_theme();
+        Ok(())
+    }
 }

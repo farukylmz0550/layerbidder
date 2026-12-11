@@ -21,6 +21,9 @@ pub enum CoreError {
 
     #[error("Hesaplama hatası: {0}")]
     Calculation(String),
+
+    #[error("Yedekleme hatası: {0}")]
+    Backup(String),
 }
 
 pub type Result<T> = std::result::Result<T, CoreError>;
