@@ -10,7 +10,10 @@ name = "layerledger"
 path = "src/main.rs"
 
 [dependencies]
-gtk4.workspace = true
+layerledger-core = { path = "../crates/core" }
+layerledger-db = { path = "../crates/db" }
+gtk.workspace = true
 libadwaita.workspace = true
 log.workspace = true
 env_logger.workspace = true
+dirs.workspace = true

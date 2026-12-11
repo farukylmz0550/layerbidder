@@ -1,25 +1,47 @@
 //! LayerLedger application entry point.
 //!
-//! Sets up the `AdwApplication` and shows the main window. Page-by-page UI
-//! lives in `src/pages/` and is added incrementally.
+//! Builds the main window with GNOME HIG sidebar navigation
+//! (`AdwNavigationSplitView`, >5 equal views), a shared header bar and
+//! a toast overlay for lightweight feedback.
+
+mod pages;
+mod state;
 
 use libadwaita::prelude::*;
-use libadwaita::{Application, ApplicationWindow, HeaderBar, StatusPage, ToolbarView};
+use libadwaita::{
+    ActionRow, Application, ApplicationWindow, ColorScheme, HeaderBar, NavigationPage,
+    NavigationSplitView, StyleManager, ToastOverlay, ToolbarView,
+};
+use state::AppCtx;
 
 const APP_ID: &str = "io.github.farukylm0550.LayerLedger";
+
+/// (stack id, sidebar label, icon name, header title)
+const PAGES: &[(&str, &str, &str, &str)] = &[
+    ("dashboard", "Panel", "view-grid-symbolic", "Panel"),
+    ("import", "İçe Aktar", "document-open-symbolic", "İçe Aktar"),
+    ("history", "Baskı Geçmişi", "clock-symbolic", "Baskı Geçmişi"),
+    ("printers", "Yazıcılar", "printer-symbolic", "Yazıcılar"),
+    ("filaments", "Filamentler", "media-floppy-symbolic", "Filamentler"),
+    ("settings", "Ayarlar", "preferences-system-symbolic", "Ayarlar"),
+];
 
 fn main() {
     env_logger::init();
 
+    // Light by default; the stored preference is applied right after
+    // settings load (AGENTS.md: light default + system follow).
+    StyleManager::default().set_color_scheme(ColorScheme::ForceLight);
+
     let app = Application::builder().application_id(APP_ID).build();
-
     app.connect_activate(build_window);
-
-    // Pass through command-line args (e.g. a .3mf file to open, later).
     app.run_with_args::<&str>(&[]);
 }
 
 fn build_window(app: &Application) {
+    let ctx = AppCtx::open();
+    ctx.apply_theme();
+
     let window = ApplicationWindow::builder()
         .application(app)
         .default_width(1024)
@@ -27,20 +49,89 @@ fn build_window(app: &Application) {
         .title("LayerLedger")
         .build();
 
-    let header = HeaderBar::new();
+    // ---- Content: header + page stack --------------------------------
+    let stack = gtk::Stack::new();
+    stack.add_titled(&pages::dashboard::build(&ctx), Some("dashboard"), "Panel");
+    stack.add_titled(&pages::import::build(&ctx), Some("import"), "İçe Aktar");
+    stack.add_titled(&pages::history::build(&ctx), Some("history"), "Baskı Geçmişi");
+    stack.add_titled(&pages::printers::build(&ctx), Some("printers"), "Yazıcılar");
+    stack.add_titled(&pages::filaments::build(&ctx), Some("filaments"), "Filamentler");
+    stack.add_titled(&pages::settings::build(&ctx), Some("settings"), "Ayarlar");
 
-    // Temporary placeholder — replaced by the sidebar navigation (HIG: >5
-    // views use AdwNavigationSplitView) as pages land.
-    let status = StatusPage::builder()
-        .title("LayerLedger")
-        .description("3D baskı maliyet hesabı ve üretim takibi")
-        .icon_name("accessories-calculator-symbolic")
-        .build();
+    let title_label = gtk::Label::new(Some("Panel"));
+    title_label.add_css_class("title");
+
+    let header = HeaderBar::new();
+    header.set_title_widget(Some(&title_label));
 
     let toolbar = ToolbarView::new();
     toolbar.add_top_bar(&header);
-    toolbar.set_content(Some(&status));
-    window.set_content(Some(&toolbar));
+    toolbar.set_content(Some(&stack));
 
+    let content_page = NavigationPage::builder()
+        .title("LayerLedger")
+        .child(&toolbar)
+        .build();
+
+    // ---- Sidebar: navigation list (HIG "navigation-sidebar") --------
+    let sidebar_list = gtk::ListBox::new();
+    sidebar_list.add_css_class("navigation-sidebar");
+    sidebar_list.set_selection_mode(gtk::SelectionMode::Single);
+
+    for (id, label, icon, _) in PAGES {
+        let row = ActionRow::builder()
+            .title(*label)
+            .activatable(true)
+            .build();
+        let image = gtk::Image::from_icon_name(icon);
+        row.add_prefix(&image);
+        row.set_widget_name(id); // maps row → stack page id
+        sidebar_list.append(&row);
+    }
+
+    let sidebar_scroll = gtk::ScrolledWindow::builder()
+        .hexpand(false)
+        .vexpand(true)
+        .child(&sidebar_list)
+        .build();
+    let sidebar_page = NavigationPage::builder()
+        .title("LayerLedger")
+        .child(&sidebar_scroll)
+        .build();
+
+    let split = NavigationSplitView::builder()
+        .sidebar(&sidebar_page)
+        .content(&content_page)
+        .build();
+
+    let overlay = ToastOverlay::new();
+    overlay.set_child(Some(&split));
+    ctx.attach_toasts(overlay.clone());
+
+    window.set_content(Some(&overlay));
+
+    wire_navigation(&sidebar_list, &stack, &title_label);
     window.present();
+}
+
+/// Connect sidebar selection to the page stack and the header title,
+/// then select the first page.
+fn wire_navigation(sidebar_list: &gtk::ListBox, stack: &gtk::Stack, title_label: &gtk::Label) {
+    let stack = stack.clone();
+    let title_label = title_label.clone();
+    sidebar_list.connect_row_selected(move |_, row| {
+        let Some(row) = row else { return };
+        let id = row.widget_name();
+        if id.is_empty() {
+            return;
+        }
+        stack.set_visible_child_name(&id);
+        if let Some((_, _, _, title)) = PAGES.iter().find(|(slug, _, _, _)| *slug == id) {
+            title_label.set_text(title);
+        }
+    });
+
+    if let Some(row) = sidebar_list.row_at_index(0) {
+        sidebar_list.select_row(Some(&row));
+    }
 }

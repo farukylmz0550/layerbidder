@@ -9,7 +9,7 @@ license = "MIT"
 
 [workspace.dependencies]
 # UI
-gtk4 = { version = "0.11", features = ["v4_24"] }
+gtk = { package = "gtk4", version = "0.11", features = ["v4_24"] }
 libadwaita = { version = "0.9", features = ["v1_7"] }
 
 # Data
@@ -29,3 +29,6 @@ quick-xml = "0.42"
 thiserror = "2"
 log = "0.4"
 env_logger = "0.11"
+
+# Misc
+dirs = "6"
