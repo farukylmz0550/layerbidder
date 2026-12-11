@@ -243,7 +243,9 @@ fn confirm_delete(ctx: &Ctx, container: &gtk::Box, id: i64, name: &str) {
         if response != "delete" {
             return;
         }
-        match ctx.store.borrow_mut().delete_filament(id) {
+        // Drop the mutable borrow before render() re-borrows the store.
+        let result = ctx.store.borrow_mut().delete_filament(id);
+        match result {
             Ok(()) => {
                 ctx.toast("Filament silindi");
                 render(&ctx, &container_for_cb);

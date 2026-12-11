@@ -289,7 +289,9 @@ fn save_print(ctx: &Ctx, path: &std::path::Path, meta: &ExtractedMetadata) {
         updated_at: String::new(),
     };
 
-    match ctx.store.borrow_mut().save_print(&record) {
+    // Drop the mutable borrow before any later store access.
+    let saved = ctx.store.borrow_mut().save_print(&record);
+    match saved {
         Ok(_) => {
             let total = record.calculation.get("total_cost").unwrap_or(0.0);
             let currency = ctx.settings.borrow().currency.clone();

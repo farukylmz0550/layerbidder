@@ -112,7 +112,9 @@ fn confirm_delete(ctx: &Ctx, container: &gtk::Box, id: i64, title: &str) {
         if response != "delete" {
             return;
         }
-        match ctx.store.borrow_mut().delete_print(id) {
+        // Drop the mutable borrow before render() re-borrows the store.
+        let result = ctx.store.borrow_mut().delete_print(id);
+        match result {
             Ok(()) => {
                 ctx.toast("Baskı silindi");
                 render(&ctx, &container_for_cb);
