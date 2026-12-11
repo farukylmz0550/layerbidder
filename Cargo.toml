@@ -6,7 +6,6 @@ members = ["crates/core", "crates/db", "crates/report", "app"]
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-repository = "https://github.com/farukylmz0550/layerledger"
 
 [workspace.dependencies]
 # UI
@@ -28,13 +27,5 @@ quick-xml = "0.42"
 
 # Errors / logging
 thiserror = "2"
-anyhow = "1"
 log = "0.4"
 env_logger = "0.11"
-
-# Reports
-rust_xlsxwriter = "0.84"
-printpdf = "0.8"
-
-# Misc
-dirs = "6"

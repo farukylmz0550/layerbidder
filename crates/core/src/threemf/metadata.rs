@@ -47,7 +47,11 @@ pub struct ExtractedMetadata {
 /// consumption; config files fill in printer/filament identification;
 /// the root model provides the application name.
 pub fn extract<R: Read + Seek>(archive: &mut ZipArchive<R>) -> Result<ExtractedMetadata> {
-    let names: Vec<String> = archive.file_names().map(|s| s.to_string()).collect();
+    let names: Vec<String> = archive
+        .file_names()
+        .filter_map(|s| s.ok())
+        .map(|s| s.to_string())
+        .collect();
     if names.is_empty() {
         return Err(CoreError::MalformedArchive("arşiv boş".into()));
     }
@@ -119,14 +123,16 @@ pub fn extract<R: Read + Seek>(archive: &mut ZipArchive<R>) -> Result<ExtractedM
     }
 
     // 4. Root model metadata: application name (and printer if nothing else).
-    if let Some(reader) = open_entry(archive, &names, "3D/3dmodel.model") {
-        let meta = adapters::model_meta::parse(reader);
-        out.sources.push("3D/3dmodel.model".into());
-        if out.slicer.is_none() {
-            out.slicer = meta.application;
-        }
-        if out.printer.is_none() {
-            out.printer = meta.printer;
+    if let Some(name) = find_entry(&names, "3D/3dmodel.model") {
+        if let Ok(file) = archive.by_name(name) {
+            let meta = adapters::model_meta::parse(std::io::BufReader::new(file));
+            out.sources.push("3D/3dmodel.model".into());
+            if out.slicer.is_none() {
+                out.slicer = meta.application;
+            }
+            if out.printer.is_none() {
+                out.printer = meta.printer;
+            }
         }
     }
 
@@ -175,15 +181,6 @@ fn read_entry<R: Read + Seek>(
     let mut buf = String::new();
     file.read_to_string(&mut buf).ok()?;
     Some(buf)
-}
-
-fn open_entry<'a, R: Read + Seek>(
-    archive: &'a mut ZipArchive<R>,
-    names: &[String],
-    wanted: &str,
-) -> Option<zip::read::ZipFile<'a, R>> {
-    let name = find_entry(names, wanted)?;
-    archive.by_name(name).ok()
 }
 
 /// Aggregate helper used by tests: sum values per slot.

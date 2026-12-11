@@ -9,6 +9,6 @@ pub mod evaluator;
 pub mod parser;
 pub mod schema;
 
-pub use evaluator::{evaluate, EvaluationContext, FormulaSet};
+pub use evaluator::{EvaluationContext, FormulaSet};
 pub use parser::parse_formulas;
 pub use schema::{default_formulas_toml, FORMULA_VARIABLES};

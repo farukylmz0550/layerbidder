@@ -6,5 +6,4 @@ license.workspace = true
 description = "PDF and XLSX report generation"
 
 [dependencies]
-layerledger-core = { path = "../core" }
 thiserror.workspace = true

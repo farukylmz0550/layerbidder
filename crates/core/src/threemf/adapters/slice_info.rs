@@ -53,21 +53,21 @@ pub fn parse(xml: &str) -> Option<SliceInfo> {
         };
 
         match event {
-            Event::Start(ref e) if e.name().as_ref() == b"plate" => {
+            Event::Start(ref e) if e.name().as_ref() == "plate" => {
                 in_plate = true;
                 prediction_s = None;
             }
-            Event::End(ref e) if e.name().as_ref() == b"plate" => {
+            Event::End(ref e) if e.name().as_ref() == "plate" => {
                 if in_plate {
                     plates += 1;
                     total_seconds += prediction_s.take().unwrap_or(0.0);
                 }
                 in_plate = false;
             }
-            Event::Empty(ref e) if e.name().as_ref() == b"filament" => {
+            Event::Empty(ref e) if e.name().as_ref() == "filament" => {
                 let mut usage = FilamentUsage::default();
                 for attr in e.attributes().flatten() {
-                    let key = String::from_utf8_lossy(attr.key.as_ref()).to_string();
+                    let key = attr.key.as_ref().to_string();
                     let value = attr.value.to_string();
                     match key.as_str() {
                         "id" => usage.slot = value.parse().unwrap_or(0),
@@ -84,12 +84,12 @@ pub fn parse(xml: &str) -> Option<SliceInfo> {
                 }
             }
             Event::Start(ref e) | Event::Empty(ref e)
-                if in_plate && e.name().as_ref() == b"metadata" =>
+                if in_plate && e.name().as_ref() == "metadata" =>
             {
                 let mut key = String::new();
                 let mut value = String::new();
                 for attr in e.attributes().flatten() {
-                    match String::from_utf8_lossy(attr.key.as_ref()).as_ref() {
+                    match attr.key.as_ref() {
                         "key" => key = attr.value.to_string(),
                         "value" => value = attr.value.to_string(),
                         _ => {}
@@ -106,6 +106,11 @@ pub fn parse(xml: &str) -> Option<SliceInfo> {
     if plates == 0 {
         return None;
     }
+    // A plate block without predictions or filament usage means the project
+    // was saved before slicing — there is nothing to report.
+    if total_seconds <= 0.0 && totals.is_empty() {
+        return None;
+    }
 
     Some(SliceInfo {
         duration_hours: total_seconds / 3600.0,
@@ -118,7 +123,7 @@ pub fn parse(xml: &str) -> Option<SliceInfo> {
 mod tests {
     use super::*;
 
-    const SAMPLE: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+    const SAMPLE: &str = r##"<?xml version="1.0" encoding="UTF-8"?>
 <config>
   <plate>
     <metadata key="index" value="1"/>
@@ -133,18 +138,18 @@ mod tests {
     <metadata key="weight" value="20.0"/>
     <filament id="1" type="PLA" color="#FFFFFF" used_m="8.0" used_g="20.0" flush_g="1.0"/>
   </plate>
-</config>"#;
+</config>"##;
 
     #[test]
     fn parses_single_plate() {
         let single = SAMPLE.replace(
-            r#"  <plate>
+            r##"  <plate>
     <metadata key="index" value="2"/>
     <metadata key="prediction" value="3600"/>
     <metadata key="weight" value="20.0"/>
     <filament id="1" type="PLA" color="#FFFFFF" used_m="8.0" used_g="20.0" flush_g="1.0"/>
   </plate>
-"#,
+"##,
             "",
         );
         let info = parse(&single).unwrap();

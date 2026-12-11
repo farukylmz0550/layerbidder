@@ -6,7 +6,7 @@
 
 use std::collections::HashMap;
 
-use evalexpr::{DefaultNumericTypes, EvalexprError, HashMapContext, Node, Value};
+use evalexpr::{ContextWithMutableVariables, DefaultNumericTypes, EvalexprError, HashMapContext, Node, Value};
 
 use crate::error::CoreError;
 

@@ -354,7 +354,7 @@ mod tests {
 
     #[test]
     fn syntax_error_is_reported() {
-        let src = "[formulas]\ntotal_cost = \"1 + * 2\"";
+        let src = "[formulas]\ntotal_cost = \"1 + (2\"";
         let errs = parse_formulas(src).unwrap_err();
         assert!(errs.iter().any(|e| e.formula.as_deref() == Some("total_cost")));
     }
