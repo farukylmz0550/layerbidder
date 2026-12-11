@@ -17,6 +17,13 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     container.set_margin_end(24);
 
     render(ctx, &container);
+    // Re-render every time the page is shown again (e.g. after an
+    // import on another page) — GtkStack maps/unmaps children on switch.
+    {
+        let ctx = Rc::clone(ctx);
+        let cb_container = container.clone();
+        container.connect_map(move |_| render(&ctx, &cb_container));
+    }
     scrolled_clamp(&container).upcast::<gtk::Widget>()
 }
 

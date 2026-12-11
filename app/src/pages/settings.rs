@@ -14,6 +14,13 @@ use libadwaita::{
 
 use super::{scrolled_clamp, Ctx};
 
+/// Popular currencies — the user picks from this list (no free text).
+/// Order matters: TRY (default) first, then common alternatives.
+const CURRENCIES: &[&str] = &[
+    "TRY", "USD", "EUR", "GBP", "JPY", "CHF", "CAD", "AUD", "CNY", "RUB", "UAH", "PLN", "SEK",
+    "NOK", "DKK", "CZK", "HUF", "RON", "BGN", "HRK", "KZT", "AED", "SAR", "ILS", "INR", "KRW",
+];
+
 pub fn build(ctx: &Ctx) -> gtk::Widget {
     let page = gtk::Box::new(gtk::Orientation::Vertical, 24);
     page.set_margin_top(24);
@@ -37,21 +44,31 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     }
 
     // ---- General -----------------------------------------------------
-    let general = PreferencesGroup::builder().title("Genel").build();
+    let general = PreferencesGroup::builder()
+        .title("Genel")
+        .description("Para birimi ve elektrik fiyatı tüm hesaplarda kullanılır.")
+        .build();
 
-    let currency = EntryRow::builder()
-        .title("Para birimi (örn. TRY, USD, EUR)")
-        .text(ctx.settings.borrow().currency.as_str())
+    // Currency: a fixed list, never free text (user request).
+    let current = ctx.settings.borrow().currency.clone();
+    let selected = CURRENCIES
+        .iter()
+        .position(|c| *c == current)
+        .unwrap_or(0) as u32;
+    let currency = ComboRow::builder()
+        .title("Para birimi")
+        .subtitle("Tüm maliyetler bu birimle gösterilir")
+        .model(&StringList::new(CURRENCIES))
+        .selected(selected)
         .build();
     {
         let ctx = Rc::clone(ctx);
-        currency.connect_changed(move |row| {
-            let value = row.text().trim().to_string();
-            if value.is_empty() {
-                return;
+        currency.connect_selected_notify(move |row| {
+            let idx = row.selected() as usize;
+            if let Some(code) = CURRENCIES.get(idx) {
+                ctx.settings.borrow_mut().currency = (*code).to_string();
+                ctx.persist();
             }
-            ctx.settings.borrow_mut().currency = value;
-            ctx.persist();
         });
     }
     general.add(&currency);
@@ -103,6 +120,36 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     }
     general.add(&theme);
     page.append(&general);
+
+    // ---- Company info (edited once, persisted forever) ----------------
+    let company = PreferencesGroup::builder()
+        .title("Şirket Bilgileri")
+        .description("Raporlarda ve yazdırılan belgelerde gösterilir; bir kez girilir, kalıcı olarak saklanır.")
+        .build();
+
+    let company_fields: [(&str, &str, u8); 5] = [
+        ("Şirket adı", "Örn. Ahşap Atölye", 0),
+        ("Adres", "Mahalle, cadde, no, ilçe/il", 1),
+        ("Vergi dairesi / no", "Örn. Kadıköy / 1234567890", 2),
+        ("Telefon", "Örn. 0555 555 55 55", 3),
+        ("E-posta", "Örn. info@ornek.com", 4),
+    ];
+
+    for (title, _placeholder, field) in company_fields {
+        let row = EntryRow::builder()
+            .title(title)
+            .text(ctx.settings.borrow().company_field(field))
+            .build();
+        {
+            let ctx = Rc::clone(ctx);
+            row.connect_changed(move |r| {
+                ctx.settings.borrow_mut().set_company_field(field, r.text().to_string());
+                ctx.persist();
+            });
+        }
+        company.add(&row);
+    }
+    page.append(&company);
 
     // ---- Formulas ----------------------------------------------------
     let formulas = PreferencesGroup::builder()

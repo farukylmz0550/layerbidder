@@ -94,6 +94,11 @@ impl Store {
             };
         }
         settings.formula_path = self.get_setting("formula_path")?;
+        settings.company_name = self.get_setting("company_name")?.unwrap_or_default();
+        settings.company_address = self.get_setting("company_address")?.unwrap_or_default();
+        settings.company_tax_id = self.get_setting("company_tax_id")?.unwrap_or_default();
+        settings.company_phone = self.get_setting("company_phone")?.unwrap_or_default();
+        settings.company_email = self.get_setting("company_email")?.unwrap_or_default();
         Ok(settings)
     }
 
@@ -116,6 +121,11 @@ impl Store {
                     .execute("DELETE FROM settings WHERE key = 'formula_path'", [])?;
             }
         }
+        self.set_setting("company_name", &settings.company_name)?;
+        self.set_setting("company_address", &settings.company_address)?;
+        self.set_setting("company_tax_id", &settings.company_tax_id)?;
+        self.set_setting("company_phone", &settings.company_phone)?;
+        self.set_setting("company_email", &settings.company_email)?;
         Ok(())
     }
 

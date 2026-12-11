@@ -85,6 +85,14 @@ pub struct AppSettings {
     pub electricity_price: f64,
     pub theme: ThemePreference,
     pub formula_path: Option<String>,
+    /// Company info shown on reports; edited once in settings, then
+    /// persisted forever.
+    pub company_name: String,
+    pub company_address: String,
+    /// Vergi dairesi / vergi numarası.
+    pub company_tax_id: String,
+    pub company_phone: String,
+    pub company_email: String,
 }
 
 impl Default for AppSettings {
@@ -94,6 +102,36 @@ impl Default for AppSettings {
             electricity_price: 0.0,
             theme: ThemePreference::System,
             formula_path: None,
+            company_name: String::new(),
+            company_address: String::new(),
+            company_tax_id: String::new(),
+            company_phone: String::new(),
+            company_email: String::new(),
+        }
+    }
+}
+
+impl AppSettings {
+    /// Read a company field by index (0=name, 1=address, 2=tax_id,
+    /// 3=phone, 4=email). Used by the settings form rows.
+    pub fn company_field(&self, index: u8) -> &str {
+        match index {
+            0 => &self.company_name,
+            1 => &self.company_address,
+            2 => &self.company_tax_id,
+            3 => &self.company_phone,
+            _ => &self.company_email,
+        }
+    }
+
+    /// Write a company field by index (see [`Self::company_field`]).
+    pub fn set_company_field(&mut self, index: u8, value: String) {
+        match index {
+            0 => self.company_name = value,
+            1 => self.company_address = value,
+            2 => self.company_tax_id = value,
+            3 => self.company_phone = value,
+            _ => self.company_email = value,
         }
     }
 }
