@@ -826,8 +826,11 @@ dependencies = [
 name = "layerledger-db"
 version = "0.1.0"
 dependencies = [
+ "layerledger-core",
  "log",
  "rusqlite",
+ "serde",
+ "serde_json",
  "thiserror",
 ]
 
