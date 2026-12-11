@@ -6,4 +6,6 @@ license.workspace = true
 description = "PDF and XLSX report generation"
 
 [dependencies]
+printpdf = "0.13.1"
+rust_xlsxwriter = "0.105.0"
 thiserror.workspace = true
