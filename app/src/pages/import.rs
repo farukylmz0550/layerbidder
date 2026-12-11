@@ -1,9 +1,9 @@
 //! Import page: pick or drop a `.3mf` file, preview what the slicer
 //! stored in it, then save a calculated print record to the database.
 //!
-//! Two entry points feed the same flow:
-//! - a "Dosya Seç…" button (GTK FileDialog),
-//! - drag & drop onto the page (gdk::FileList drop target).
+//! Layout rules (user request): wide, uncrammed text — no narrow clamp,
+//! no scrolling. The whole page is the drop target; a card visualizes
+//! the drop zone and holds the file chooser button.
 
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -13,7 +13,7 @@ use layerledger_core::calc::{self, CalculationInput};
 use layerledger_core::model::{PrintFilamentUsage, PrintRecord};
 use layerledger_core::threemf::{self, ExtractedMetadata};
 use libadwaita::prelude::*;
-use libadwaita::{AlertDialog, ResponseAppearance, StatusPage};
+use libadwaita::{AlertDialog, ResponseAppearance};
 
 use super::Ctx;
 
@@ -23,26 +23,56 @@ const DEFAULT_WASTE_RATE: f64 = 5.0;
 const DEFAULT_PROFIT_RATE: f64 = 30.0;
 
 pub fn build(ctx: &Ctx) -> gtk::Widget {
-    let page = gtk::Box::new(gtk::Orientation::Vertical, 16);
+    // Full-width page, vertically centered, never scrollable.
+    let page = gtk::Box::new(gtk::Orientation::Vertical, 24);
     page.set_hexpand(true);
     page.set_vexpand(true);
-    page.set_halign(gtk::Align::Center);
+    page.set_halign(gtk::Align::Fill);
     page.set_valign(gtk::Align::Center);
-    page.set_margin_top(24);
-    page.set_margin_bottom(24);
-    page.set_margin_start(24);
-    page.set_margin_end(24);
+    page.set_margin_top(48);
+    page.set_margin_bottom(48);
+    page.set_margin_start(48);
+    page.set_margin_end(48);
 
-    let status = StatusPage::builder()
-        .icon_name("document-open-symbolic")
-        .title("3MF dosyası içe aktar")
-        .description(
-            "Dosyayı bu pencereye sürükleyip bırakın ya da \
-             aşağıdaki düğmeyle seçin. Kesici programın yazdığı \
-             süre ve filament bilgileri otomatik okunur.",
-        )
-        .build();
-    page.append(&status);
+    let icon = gtk::Image::from_icon_name("document-open-symbolic");
+    icon.set_pixel_size(96);
+    icon.set_halign(gtk::Align::Center);
+    page.append(&icon);
+
+    let title = gtk::Label::new(Some("3MF Dosyası İçe Aktar"));
+    title.add_css_class("title-1");
+    title.set_halign(gtk::Align::Center);
+    page.append(&title);
+
+    // One wide paragraph — spans the page, wraps only at the edge.
+    let desc = gtk::Label::new(Some(
+        "Bir .3mf dosyasını bu alana sürükleyip bırakın ya da aşağıdaki düğmeyle \
+         seçin. Kesici programın yazdığı süre ve filament bilgileri otomatik \
+         okunur; önizlemede görüp onayladığınızda Baskı Geçmişi’ne kaydedilir \
+         ve Panel’de özet olarak görünür.",
+    ));
+    desc.set_wrap(true);
+    desc.set_halign(gtk::Align::Fill);
+    desc.set_hexpand(true);
+    desc.set_justify(gtk::Justification::Center);
+    page.append(&desc);
+
+    // Drop zone card (visual affordance for drag & drop).
+    let card = gtk::Box::new(gtk::Orientation::Vertical, 16);
+    card.add_css_class("card");
+    card.set_halign(gtk::Align::Fill);
+    card.set_hexpand(true);
+
+    let inner = gtk::Box::new(gtk::Orientation::Vertical, 16);
+    inner.set_halign(gtk::Align::Center);
+    inner.set_margin_top(32);
+    inner.set_margin_bottom(32);
+    inner.set_margin_start(32);
+    inner.set_margin_end(32);
+
+    let hint = gtk::Label::new(Some("Dosyayı buraya sürükleyip bırakın"));
+    hint.add_css_class("dim-label");
+    inner.append(&hint);
 
     let pick = gtk::Button::new();
     pick.add_css_class("suggested-action");
@@ -58,7 +88,9 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
         let page_for_cb = page.clone();
         pick.connect_clicked(move |_| pick_file(&ctx, &page_for_cb));
     }
-    page.append(&pick);
+    inner.append(&pick);
+    card.append(&inner);
+    page.append(&card);
 
     // Whole page accepts 3MF drops.
     let drop_target = gtk::DropTarget::new(
@@ -280,7 +312,7 @@ fn save_print(ctx: &Ctx, path: &std::path::Path, meta: &ExtractedMetadata) {
         title,
         printer_id: printer.id,
         batch_id: None,
-        duration_hours: input_duration(meta),
+        duration_hours: meta.duration_hours.map(|h| h.max(0.0)),
         source_3mf: Some(path.to_string_lossy().into_owned()),
         notes: meta.slicer.clone(),
         filaments: usages,
@@ -301,10 +333,6 @@ fn save_print(ctx: &Ctx, path: &std::path::Path, meta: &ExtractedMetadata) {
         }
         Err(e) => ctx.toast(&format!("Kaydedilemedi: {e}")),
     }
-}
-
-fn input_duration(meta: &ExtractedMetadata) -> Option<f64> {
-    meta.duration_hours.map(|h| h.max(0.0))
 }
 
 /// Prefer the printer the slicer named; otherwise the first saved one.
