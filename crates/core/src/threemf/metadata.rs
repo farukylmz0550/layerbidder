@@ -10,7 +10,7 @@ use crate::error::{CoreError, Result};
 use super::adapters;
 
 /// Filament consumption reported by the slicer (one entry per slot).
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
 pub struct FilamentUsage {
     /// 1-based filament slot id.
     pub slot: usize,
@@ -26,7 +26,7 @@ pub struct FilamentUsage {
 ///
 /// Missing values stay `None` — the UI shows them as manual-entry fields,
 /// clearly distinguished from extracted ones.
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, serde::Serialize, serde::Deserialize)]
 pub struct ExtractedMetadata {
     /// Slicer that produced the file, if identifiable.
     pub slicer: Option<String>,

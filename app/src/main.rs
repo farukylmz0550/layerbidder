@@ -4,13 +4,14 @@
 //! (`AdwNavigationSplitView`, >5 equal views), a shared header bar and
 //! a toast overlay for lightweight feedback.
 
+mod cli;
 mod pages;
 mod state;
 
 use libadwaita::prelude::*;
 use libadwaita::{
-    ActionRow, Application, ApplicationWindow, ColorScheme, HeaderBar, NavigationPage,
-    NavigationSplitView, StyleManager, ToastOverlay, ToolbarView,
+    ActionRow, Application, ApplicationWindow, HeaderBar, NavigationPage, NavigationSplitView,
+    ToastOverlay, ToolbarView,
 };
 use state::AppCtx;
 
@@ -29,10 +30,13 @@ const PAGES: &[(&str, &str, &str, &str)] = &[
 fn main() {
     env_logger::init();
 
-    // Light by default; the stored preference is applied right after
-    // settings load (AGENTS.md: light default + system follow).
-    StyleManager::default().set_color_scheme(ColorScheme::ForceLight);
+    // CLI mode (used by the Python test suite) never touches GTK.
+    if let Some(exit) = cli::run(std::env::args().skip(1)) {
+        std::process::exit(exit);
+    }
 
+    // Note: no libadwaita/GTK calls here — Gtk must be initialized first.
+    // The theme preference is applied in build_window() via AppCtx.
     let app = Application::builder().application_id(APP_ID).build();
     app.connect_activate(build_window);
     app.run_with_args::<&str>(&[]);

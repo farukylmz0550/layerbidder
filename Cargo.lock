@@ -830,6 +830,8 @@ dependencies = [
  "layerledger-db",
  "libadwaita",
  "log",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
