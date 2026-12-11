@@ -1,0 +1,13 @@
+[package]
+name = "layerledger-db"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "SQLite persistence, migrations, backup and restore"
+
+[dependencies]
+layerledger-core = { path = "../core" }
+rusqlite.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+log.workspace = true

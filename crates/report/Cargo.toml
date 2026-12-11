@@ -1,0 +1,10 @@
+[package]
+name = "layerledger-report"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "PDF and XLSX report generation"
+
+[dependencies]
+layerledger-core = { path = "../core" }
+thiserror.workspace = true

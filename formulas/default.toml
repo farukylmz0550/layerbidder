@@ -1,0 +1,21 @@
+# LayerLedger varsayılan formülleri
+# Bu dosya uygulama ile birlikte gömülü gelir; kullanıcı kopyasını
+# ~/.config/layerledger/formulas.toml üzerinde düzenleyebilir.
+# "Varsayılana dön" butonu içeriği geri yükler.
+#
+# Kullanılabilir değişkenler için: docs/formulas.md
+
+# Filament başına değerlendirilir; çıktılar tüm filamentler için toplanır.
+[per_filament]
+filament_weight_kg = "filament_weight_g / 1000"
+filament_cost = "filament_weight_kg * filament_price_per_kg"
+waste_cost = "(purge_waste_g / 1000) * filament_price_per_kg + filament_cost * waste_rate / 100"
+
+# Baskı genelinde bir kez değerlendirilir.
+# filament_cost ve waste_cost, per_filament çıktılarının toplamıdır.
+[formulas]
+electricity_cost = "(power_watts / 1000) * duration_hours * electricity_price"
+amortization_cost = "printer_purchase_price * (amortization_rate / 100) * (duration_hours / printer_lifetime_hours)"
+total_cost = "filament_cost + waste_cost + electricity_cost + amortization_cost"
+profit_amount = "total_cost * profit_rate / 100"
+selling_price = "total_cost + profit_amount"

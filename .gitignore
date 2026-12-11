@@ -1,0 +1,23 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# Flatpak / packaging build artifacts
+/build-dir/
+/.flatpak-builder/
+*.flatpak
+
+# Editor / IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+
+# Local data (never commit user databases or backups)
+*.db
+*.db-journal
+*.sqlite3
+/backups/

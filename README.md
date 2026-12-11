@@ -1,0 +1,91 @@
+# LayerLedger
+
+Native Linux desktop application for **3D printing cost calculation and production
+tracking**. Built with Rust (backend) and GTK4 + Libadwaita (UI), following the
+GNOME Human Interface Guidelines.
+
+LayerLedger calculates the real cost of a 3D print — filament, electricity,
+printer amortization, purge/waste — and lets you save, compare, batch-calculate
+and analyze print costs. It works fully offline.
+
+## Features
+
+- **3MF analyzer** — import `.3mf` files and extract filament usage, print
+  duration, printer and slicer metadata (multi-filament aware, graceful when
+  metadata is missing).
+- **Printer profiles** — name, power consumption, purchase price, lifetime and
+  amortization settings.
+- **Filament management** — material type, price per kg, spool info, multiple
+  filaments per print, purge/waste tracking.
+- **Cost calculation engine** — transparent, component-by-component explanation
+  of every cost.
+- **Configurable formulas** — calculation formulas live in an external TOML file
+  and can be changed without recompiling. Formulas are validated (unknown
+  variables, circular dependencies) and safely evaluated.
+- **Print history** — save, browse, search and filter previous calculations.
+- **Comparison & batch calculations** — compare prints, compute combined
+  production costs.
+- **What-if analysis** — temporarily change inputs and see results without
+  overwriting saved records.
+- **Reports & backups** — PDF cost reports, XLSX export, ZIP backups with
+  restore.
+
+## Technology
+
+| Layer      | Choice                                        |
+|------------|-----------------------------------------------|
+| Language   | Rust (workspace)                              |
+| UI         | GTK4 + Libadwaita (GNOME HIG)                 |
+| Database   | SQLite (`rusqlite`) with versioned migrations |
+| Formulas   | TOML + safe expression evaluator (`evalexpr`) |
+| 3MF parsing| `zip` + slicer-specific metadata adapters     |
+
+## Project structure
+
+```
+layerledger/
+├── crates/
+│   ├── core/      # GTK-independent: models, 3MF parser, formulas, calc engine
+│   ├── db/        # SQLite persistence, migrations, backup/restore
+│   └── report/    # PDF / XLSX export
+├── app/           # GTK4 + Libadwaita application
+├── data/          # Desktop file, gresource, temporary icon
+├── formulas/      # Default formula set (TOML)
+└── docs/          # Design decisions, formula documentation
+```
+
+Dependency rule: `app → db, report, core`; `core` has **no** GTK dependency.
+
+## Building
+
+```sh
+cargo build --workspace        # build everything
+cargo test  --workspace        # run tests
+cargo run   --bin layerledger  # run the app
+```
+
+Requirements: Rust (stable), `gtk4-devel`, `libadwaita-devel`, `libzip-devel`,
+`gcc`, `pkg-config`.
+
+## Configuration
+
+- Database: `~/.local/share/layerledger/layerledger.db`
+- Formulas: `~/.config/layerledger/formulas.toml` (defaults are embedded and
+  can be restored from the app)
+- See `docs/formulas.md` for every variable, formula and operator.
+
+## Development workflow
+
+Work incrementally; after each major component run:
+
+```sh
+cargo build --workspace && cargo test --workspace && cargo clippy --workspace
+```
+
+Keep the project in a working state. Priority order:
+1. Correct calculations, 2. Reliable 3MF parsing, 3. Safe configurable
+formulas, 4. Maintainable architecture, 5. Native GNOME experience.
+
+## License
+
+[MIT](LICENSE)
