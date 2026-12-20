@@ -72,9 +72,10 @@ pub struct PrintRecord {
 
 /// A customer quote derived from a saved print.
 ///
-/// Only `discount_rate` is entered by hand; the final price comes from
-/// the formula set, and the calculation snapshot is stored so the quote
-/// stays truthful if profiles or formulas change later.
+/// The profit rate defaults from settings and can be adjusted per quote;
+/// the discount is entered by hand. The final price comes from the formula
+/// set, and the calculation snapshot is stored so the quote stays truthful
+/// if profiles or formulas change later.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Quote {
     pub id: Option<i64>,

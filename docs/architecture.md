@@ -90,13 +90,16 @@ PDF ve XLSX dışa aktarma için ayrılmış crate. Bağımlılıklar (`printpdf
 ### Teklif
 
 1. Teklifler sayfasında kayıtlı bir baskı seçilir.
-2. Yalnızca **iskonto** (%) girilir; başlık/müşteri isteğe bağlıdır.
+2. **Kâr oranı** ayarlardaki varsayılanla gelir ve bu teklif için
+   düzenlenebilir; **iskonto** (%) girilir. Başlık/müşteri isteğe bağlıdır.
 3. `calc::calculate_quote` baskının anlık görüntüsünü girdi kabul edip
-   `discount_rate` ile `[formulas]` bölümünü yeniden değerlendirir.
+   `profit_rate` ve `discount_rate` ile `[formulas]` bölümünü yeniden
+   değerlendirir.
 4. Sonuç (`final_price` dahil) `Quote` olarak saklanır.
 
-İskonto aritmetiği de TOML'dadır (`discount_amount`, `final_price`);
-kodda sabit formül yoktur.
+Kâr ve iskonto aritmetiği de TOML'dadır (`profit_amount`,
+`selling_price`, `discount_amount`, `final_price`); kodda sabit formül
+yoktur. Kayıtlı baskının anlık görüntüsü teklif yüzünden değişmez.
 
 ## Formül sistemi
 

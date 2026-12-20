@@ -1,6 +1,7 @@
-//! Customer quotes: each quote is derived from a saved print and only the
-//! discount is entered by hand. The final price comes from the formula set,
-//! and every quote keeps its own calculation snapshot.
+//! Customer quotes: each quote is derived from a saved print. The profit
+//! rate defaults from settings but can be adjusted, and the discount is
+//! entered by hand. The final price comes from the formula set, and every
+//! quote keeps its own calculation snapshot.
 
 use std::rc::Rc;
 
@@ -204,6 +205,19 @@ fn open_editor(ctx: &Ctx, container: &gtk::Box, existing: Option<Quote>) {
         });
     }
 
+    // Profit rate: the settings value is the default, adjustable per quote.
+    let profit_default = existing
+        .as_ref()
+        .and_then(|q| q.calculation.get("profit_rate"))
+        .unwrap_or_else(|| ctx.settings.borrow().profit_rate);
+    let profit = SpinRow::builder()
+        .title("Kâr oranı")
+        .subtitle("Ayarlardaki varsayılan; bu teklif için değiştirilebilir (%)")
+        .adjustment(&gtk::Adjustment::new(profit_default, 0.0, 100.0, 1.0, 10.0, 0.0))
+        .value(profit_default)
+        .digits(1)
+        .build();
+
     let discount = SpinRow::builder()
         .title("İskonto")
         .subtitle("Teklif fiyatı bu oran kadar düşürülür (%)")
@@ -232,6 +246,7 @@ fn open_editor(ctx: &Ctx, container: &gtk::Box, existing: Option<Quote>) {
     } else {
         form.append(&print_combo);
     }
+    form.append(&profit);
     form.append(&discount);
 
     let dialog = AlertDialog::builder()
@@ -270,8 +285,13 @@ fn open_editor(ctx: &Ctx, container: &gtk::Box, existing: Option<Quote>) {
             }
         };
 
-        // The formula set owns the discount math; the borrow ends here.
-        let calculation = match calculate_quote(&base, discount.value(), &ctx.formulas.borrow()) {
+        // The formula set owns the pricing math; the borrow ends here.
+        let calculation = match calculate_quote(
+            &base,
+            profit.value(),
+            discount.value(),
+            &ctx.formulas.borrow(),
+        ) {
             Ok(c) => c,
             Err(e) => {
                 ctx.toast(&format!("Teklif hesaplanamadı: {e}"));
@@ -317,6 +337,9 @@ fn show_details(parent: &ActionRow, quote: &Quote, currency: &str) {
 
     if let Some(customer) = quote.customer.as_deref().filter(|c| !c.is_empty()) {
         list.append(&info_row("Müşteri", customer));
+    }
+    if let Some(profit) = quote.calculation.get("profit_rate") {
+        list.append(&info_row("Kâr oranı", &format!("%{profit:.1}")));
     }
     list.append(&info_row(
         "İskonto",

@@ -65,6 +65,10 @@ alphabetik sıradan bağımsızdır.
 `filament_price_per_kg` o filamentin değerleridir; `[formulas]` içinde
 ağırlık toplamı, fiyat ise ağırlıklı ortalamadır.
 
+Teklif oluştururken `profit_rate` ayarlardaki varsayılandan gelir (teklif
+için değiştirilebilir) ve `discount_rate` yalnızca teklifte kullanılır;
+kayıtlı baskının anlık görüntüsü değişmez.
+
 ## Varsayılan çıktılar
 
 `[per_filament]`:

@@ -1,8 +1,11 @@
-//! Quote pricing: apply a discount to an already-calculated print.
+//! Quote pricing: apply a profit margin and a discount to an
+//! already-calculated print.
 //!
 //! A quote re-evaluates the `[formulas]` section with the saved print
-//! snapshot as inputs plus a `discount_rate` override, so the discount
-//! math also lives in the user-editable TOML file (no hardcoded formula).
+//! snapshot as inputs plus `profit_rate` and `discount_rate` overrides,
+//! so the pricing math also lives in the user-editable TOML file (no
+//! hardcoded formula). The profit rate defaults to the app setting but
+//! can be adjusted per quote.
 
 use crate::error::CoreError;
 use crate::formula::FormulaSet;
@@ -10,13 +13,19 @@ use crate::formula::FormulaSet;
 use super::engine::label_for;
 use super::trace::{CalculationResult, TraceEntry};
 
-/// Recalculate `base` (a saved print snapshot) with `discount_rate`
-/// applied. Returns the full result with the new trace.
+/// Recalculate `base` (a saved print snapshot) with `profit_rate` and
+/// `discount_rate` applied. Returns the full result with the new trace.
 pub fn calculate_quote(
     base: &CalculationResult,
+    profit_rate: f64,
     discount_rate: f64,
     formulas: &FormulaSet,
 ) -> Result<CalculationResult, CoreError> {
+    if !(0.0..=100.0).contains(&profit_rate) {
+        return Err(CoreError::Calculation(
+            "kâr oranı %0–100 aralığında olmalı".into(),
+        ));
+    }
     if !(0.0..=100.0).contains(&discount_rate) {
         return Err(CoreError::Calculation(
             "iskonto oranı %0–100 aralığında olmalı".into(),
@@ -34,6 +43,7 @@ pub fn calculate_quote(
         .iter()
         .map(|(name, value)| (name.clone(), *value))
         .collect();
+    context.insert("profit_rate".into(), profit_rate);
     context.insert("discount_rate".into(), discount_rate);
 
     let outputs = formulas.evaluate(&context)?;
@@ -102,7 +112,7 @@ mod tests {
         let base = print_result();
         let selling = base.get("selling_price").unwrap();
 
-        let quoted = calculate_quote(&base, 10.0, &formulas()).unwrap();
+        let quoted = calculate_quote(&base, 30.0, 10.0, &formulas()).unwrap();
         let discount = quoted.get("discount_amount").unwrap();
         let final_price = quoted.get("final_price").unwrap();
 
@@ -113,22 +123,37 @@ mod tests {
     #[test]
     fn zero_discount_keeps_the_price() {
         let base = print_result();
-        let quoted = calculate_quote(&base, 0.0, &formulas()).unwrap();
+        let quoted = calculate_quote(&base, 30.0, 0.0, &formulas()).unwrap();
         assert!(
             (quoted.get("final_price").unwrap() - base.get("selling_price").unwrap()).abs() < 1e-9
         );
     }
 
     #[test]
-    fn out_of_range_discount_is_rejected() {
+    fn profit_rate_can_be_overridden_per_quote() {
         let base = print_result();
-        assert!(calculate_quote(&base, -1.0, &formulas()).is_err());
-        assert!(calculate_quote(&base, 101.0, &formulas()).is_err());
+        let total = base.get("total_cost").unwrap();
+
+        // The print was calculated with 30%; the quote uses 50%.
+        let quoted = calculate_quote(&base, 50.0, 0.0, &formulas()).unwrap();
+        let selling = quoted.get("selling_price").unwrap();
+
+        assert!((selling - total * 1.5).abs() < 1e-9);
+        assert!(selling > base.get("selling_price").unwrap());
+    }
+
+    #[test]
+    fn out_of_range_rates_are_rejected() {
+        let base = print_result();
+        assert!(calculate_quote(&base, -1.0, 0.0, &formulas()).is_err());
+        assert!(calculate_quote(&base, 101.0, 0.0, &formulas()).is_err());
+        assert!(calculate_quote(&base, 30.0, -1.0, &formulas()).is_err());
+        assert!(calculate_quote(&base, 30.0, 101.0, &formulas()).is_err());
     }
 
     #[test]
     fn empty_snapshot_is_rejected() {
         let empty = CalculationResult::default();
-        assert!(calculate_quote(&empty, 5.0, &formulas()).is_err());
+        assert!(calculate_quote(&empty, 30.0, 5.0, &formulas()).is_err());
     }
 }

@@ -24,8 +24,9 @@ and analyze print costs. It works fully offline.
   variables, circular dependencies) and safely evaluated.
 - **Print history** — save, browse and search previous calculations, with a
   per-record detail view (cost breakdown, filaments, source file).
-- **Customer quotes** — derive a quote from a saved print and enter only the
-  discount; the final price is computed by the formula set.
+- **Customer quotes** — derive a quote from a saved print, adjust the profit
+  rate (defaulted from settings) and enter a discount; the final price is
+  computed by the formula set.
 - **Comparison & batch calculations** — compare prints, compute combined
   production costs.
 - **What-if analysis** — temporarily change inputs and see results without
