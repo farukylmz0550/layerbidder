@@ -82,7 +82,7 @@ skeleton.
 
 ### Print import
 
-1. The user picks or drops a `.3mf` file.
+1. The user picks a `.3mf` file with the file chooser.
 2. `threemf::parse_file` → `ExtractedMetadata`.
 3. The preview dialog shows what was found and what is missing.
 4. On confirmation: matching printer and filaments are looked up, and

@@ -12,9 +12,9 @@ finish-args:
   - --socket=wayland
   - --socket=fallback-x11
   - --device=dri
-  # Read-only home so 3MF files can be picked or dropped from anywhere.
-  - --filesystem=home:ro
-  # No network permission: the app is fully offline.
+  # No network permission: the app is fully offline. Files are opened
+  # through the desktop portal (file chooser), so no extra filesystem
+  # permission is needed.
 
 build-options:
   append-path: /usr/lib/sdk/rust-stable/bin

@@ -1,9 +1,8 @@
-//! Import page: pick or drop a `.3mf` file, preview what the slicer
-//! stored in it, then save a calculated print record to the database.
+//! Import page: pick a `.3mf` file, preview what the slicer stored in
+//! it, then save a calculated print record to the database.
 //!
 //! Layout rules (user request): wide, uncrammed text — no narrow clamp,
-//! no scrolling. The whole page is the drop target; a card visualizes
-//! the drop zone and holds the file chooser button.
+//! no scrolling. A card holds the file chooser button.
 
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -44,7 +43,7 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     // One wide paragraph — spans the page, wraps only at the edge.
     let desc = gtk::Label::new(Some(
         &tr(
-            "Bir .3mf dosyasını bu alana sürükleyip bırakın ya da aşağıdaki düğmeyle seçin. Kesici programın yazdığı süre ve filament bilgileri otomatik okunur; önizlemede görüp onayladığınızda Baskı Geçmişi’ne kaydedilir ve Panel’de özet olarak görünür.",
+            "Aşağıdaki düğmeyle bir .3mf dosyası seçin. Kesici programın yazdığı süre ve filament bilgileri otomatik okunur; önizlemede görüp onayladığınızda Baskı Geçmişi’ne kaydedilir ve Panel’de özet olarak görünür.",
         ),
     ));
     desc.set_wrap(true);
@@ -53,7 +52,7 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     desc.set_justify(gtk::Justification::Center);
     page.append(&desc);
 
-    // Drop zone card (visual affordance for drag & drop).
+    // Card holding the file chooser (visual grouping, HIG).
     let card = gtk::Box::new(gtk::Orientation::Vertical, 16);
     card.add_css_class("card");
     card.set_halign(gtk::Align::Fill);
@@ -65,10 +64,6 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     inner.set_margin_bottom(32);
     inner.set_margin_start(32);
     inner.set_margin_end(32);
-
-    let hint = gtk::Label::new(Some(&tr("Dosyayı buraya sürükleyip bırakın")));
-    hint.add_css_class("dim-label");
-    inner.append(&hint);
 
     let pick = gtk::Button::new();
     pick.add_css_class("suggested-action");
@@ -89,25 +84,6 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     inner.append(&pick);
     card.append(&inner);
     page.append(&card);
-
-    // Whole page accepts 3MF drops.
-    let drop_target = gtk::DropTarget::new(
-        gtk::gdk::FileList::static_type(),
-        gtk::gdk::DragAction::COPY,
-    );
-    {
-        let ctx = Rc::clone(ctx);
-        let page_for_cb = page.clone();
-        drop_target.connect_drop(move |_, value, _, _| {
-            if let Ok(list) = value.get::<gtk::gdk::FileList>() {
-                if let Some(path) = list.files().into_iter().find_map(|f| f.path()) {
-                    show_preview(&ctx, &page_for_cb, path);
-                }
-            }
-            true
-        });
-    }
-    page.add_controller(drop_target);
 
     page.upcast::<gtk::Widget>()
 }
