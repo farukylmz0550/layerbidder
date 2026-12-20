@@ -5,7 +5,9 @@
 //! carries a [`TraceEntry`] explaining how it was calculated.
 
 pub mod engine;
+pub mod quote;
 pub mod trace;
 
 pub use engine::{calculate, CalculationInput};
+pub use quote::calculate_quote;
 pub use trace::{CalculationResult, TraceEntry};

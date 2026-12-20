@@ -130,7 +130,7 @@ class ImportAdversarial(CliTestCase):
         self.assert_graceful(self.cli("--import", str(f)), "kesik XML")
 
     def test_unclosed_tag_soup(self):
-        soup = ("<plate>" * 5000).encode() + ("<metadata key='x'/>" * 5000)
+        soup = ("<plate>" * 5000).encode() + ("<metadata key='x'/>" * 5000).encode()
         f = make_3mf(self.tmp / "soup.3mf", {"Metadata/slice_info.config": soup})
         self.assert_graceful(self.cli("--import", str(f), timeout=30), "içe kapanmayan etiket çorbası")
 

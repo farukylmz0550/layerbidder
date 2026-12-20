@@ -6,7 +6,7 @@ use crate::error::Result;
 use rusqlite::Connection;
 
 /// Ordered migrations: index 0 is the initial schema.
-const MIGRATIONS: &[&str] = &[
+pub(crate) const MIGRATIONS: &[&str] = &[
     // 1: initial schema
     r#"
     CREATE TABLE printers (
@@ -73,6 +73,22 @@ const MIGRATIONS: &[&str] = &[
     CREATE INDEX idx_prints_created_at ON prints(created_at);
     CREATE INDEX idx_prints_batch ON prints(batch_id);
     CREATE INDEX idx_print_filaments_print ON print_filaments(print_id);
+    "#,
+    // 2: customer quotes (pricing snapshots with a per-quote discount)
+    r#"
+    CREATE TABLE quotes (
+        id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+        title               TEXT NOT NULL,
+        customer            TEXT,
+        print_id            INTEGER REFERENCES prints(id) ON DELETE SET NULL,
+        discount_rate       REAL NOT NULL DEFAULT 0 CHECK (discount_rate >= 0 AND discount_rate <= 100),
+        -- Snapshot of the priced calculation (JSON), for transparency.
+        calculation_json    TEXT NOT NULL,
+        created_at          TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at          TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE INDEX idx_quotes_created_at ON quotes(created_at);
     "#,
 ];
 

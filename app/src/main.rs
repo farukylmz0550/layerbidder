@@ -22,6 +22,7 @@ const PAGES: &[(&str, &str, &str, &str)] = &[
     ("dashboard", "Panel", "view-grid-symbolic", "Panel"),
     ("import", "İçe Aktar", "document-open-symbolic", "İçe Aktar"),
     ("history", "Baskı Geçmişi", "clock-symbolic", "Baskı Geçmişi"),
+    ("quotes", "Teklifler", "document-send-symbolic", "Teklifler"),
     ("printers", "Yazıcılar", "printer-symbolic", "Yazıcılar"),
     ("filaments", "Filamentler", "media-floppy-symbolic", "Filamentler"),
     ("settings", "Ayarlar", "preferences-system-symbolic", "Ayarlar"),
@@ -58,6 +59,7 @@ fn build_window(app: &Application) {
     stack.add_titled(&pages::dashboard::build(&ctx), Some("dashboard"), "Panel");
     stack.add_titled(&pages::import::build(&ctx), Some("import"), "İçe Aktar");
     stack.add_titled(&pages::history::build(&ctx), Some("history"), "Baskı Geçmişi");
+    stack.add_titled(&pages::quotes::build(&ctx), Some("quotes"), "Teklifler");
     stack.add_titled(&pages::printers::build(&ctx), Some("printers"), "Yazıcılar");
     stack.add_titled(&pages::filaments::build(&ctx), Some("filaments"), "Filamentler");
     stack.add_titled(&pages::settings::build(&ctx), Some("settings"), "Ayarlar");

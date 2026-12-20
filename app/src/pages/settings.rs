@@ -46,7 +46,7 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     // ---- General -----------------------------------------------------
     let general = PreferencesGroup::builder()
         .title("Genel")
-        .description("Para birimi ve elektrik fiyatı tüm hesaplarda kullanılır.")
+        .description("Para birimi, elektrik fiyatı, fire ve kâr oranı tüm hesaplarda kullanılır.")
         .build();
 
     // Currency: a fixed list, never free text (user request).
@@ -95,6 +95,52 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
         });
     }
     general.add(&electricity);
+
+    let waste = SpinRow::builder()
+        .title("Fire oranı")
+        .subtitle("Malzeme maliyetine eklenecek fire payı (%)")
+        .adjustment(&gtk::Adjustment::new(
+            ctx.settings.borrow().waste_rate,
+            0.0,
+            100.0,
+            0.5,
+            5.0,
+            0.0,
+        ))
+        .value(ctx.settings.borrow().waste_rate)
+        .digits(1)
+        .build();
+    {
+        let ctx = Rc::clone(ctx);
+        waste.connect_value_notify(move |row| {
+            ctx.settings.borrow_mut().waste_rate = row.value();
+            ctx.persist();
+        });
+    }
+    general.add(&waste);
+
+    let profit = SpinRow::builder()
+        .title("Kâr oranı")
+        .subtitle("Toplam maliyetin üzerine eklenecek kâr (%)")
+        .adjustment(&gtk::Adjustment::new(
+            ctx.settings.borrow().profit_rate,
+            0.0,
+            100.0,
+            1.0,
+            10.0,
+            0.0,
+        ))
+        .value(ctx.settings.borrow().profit_rate)
+        .digits(1)
+        .build();
+    {
+        let ctx = Rc::clone(ctx);
+        profit.connect_value_notify(move |row| {
+            ctx.settings.borrow_mut().profit_rate = row.value();
+            ctx.persist();
+        });
+    }
+    general.add(&profit);
 
     let theme = ComboRow::builder()
         .title("Tema")

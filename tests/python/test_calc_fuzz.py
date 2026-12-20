@@ -31,14 +31,15 @@ class CalcFuzz(CliTestCase):
 
     # ---- sanity: known numbers → known results --------------------------
     def test_known_answer(self):
-        # Matches the Rust engine test: filament 40, total 51, selling 66.3
+        # filament 40; purge 5 g → 2; waste 5% of 40 → 2; electricity 3;
+        # amortization 6 → total 53, selling 53 × 1.3 = 68.9
         out = self.assert_ok_json(self.calc(valid_calc_input()), "bilinen sayılar")
         values = out["values"]
         self.assertAlmostEqual(values["filament_cost"], 40.0, places=5)
         self.assertAlmostEqual(values["electricity_cost"], 3.0, places=5)
         self.assertAlmostEqual(values["amortization_cost"], 6.0, places=5)
-        self.assertAlmostEqual(values["total_cost"], 51.0, places=5)
-        self.assertAlmostEqual(values["selling_price"], 66.3, places=5)
+        self.assertAlmostEqual(values["total_cost"], 53.0, places=5)
+        self.assertAlmostEqual(values["selling_price"], 68.9, places=5)
 
     # ---- structural garbage --------------------------------------------
     def test_not_json(self):

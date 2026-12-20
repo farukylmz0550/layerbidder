@@ -19,6 +19,7 @@ pub struct PrinterProfile {
     /// How much of the purchase price is amortized over the lifetime (0–100%).
     pub amortization_rate: f64,
     /// Additional printer-specific parameters for formulas.
+    #[serde(default)]
     pub other_params: serde_json::Map<String, serde_json::Value>,
 }
 
@@ -69,6 +70,24 @@ pub struct PrintRecord {
     pub updated_at: String,
 }
 
+/// A customer quote derived from a saved print.
+///
+/// Only `discount_rate` is entered by hand; the final price comes from
+/// the formula set, and the calculation snapshot is stored so the quote
+/// stays truthful if profiles or formulas change later.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Quote {
+    pub id: Option<i64>,
+    pub title: String,
+    pub customer: Option<String>,
+    /// The print this quote was derived from (snapshot survives deletion).
+    pub print_id: Option<i64>,
+    pub discount_rate: f64,
+    pub calculation: crate::calc::CalculationResult,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
 /// A batch of prints for combined cost calculation.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Batch {
@@ -83,6 +102,10 @@ pub struct Batch {
 pub struct AppSettings {
     pub currency: String,
     pub electricity_price: f64,
+    /// Waste allowance in percent applied to material costs (0–100).
+    pub waste_rate: f64,
+    /// Profit margin in percent added on top of the total cost (0–100).
+    pub profit_rate: f64,
     pub theme: ThemePreference,
     pub formula_path: Option<String>,
     /// Company info shown on reports; edited once in settings, then
@@ -100,6 +123,8 @@ impl Default for AppSettings {
         Self {
             currency: "TRY".to_string(),
             electricity_price: 0.0,
+            waste_rate: 5.0,
+            profit_rate: 30.0,
             theme: ThemePreference::System,
             formula_path: None,
             company_name: String::new(),

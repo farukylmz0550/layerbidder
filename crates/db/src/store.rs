@@ -7,6 +7,7 @@
 mod filaments;
 mod printers;
 mod prints;
+mod quotes;
 
 use crate::error::{DbError, Result};
 use layerledger_core::model::{AppSettings, ThemePreference};
@@ -86,6 +87,16 @@ impl Store {
                 settings.electricity_price = n;
             }
         }
+        if let Some(v) = self.get_setting("waste_rate")? {
+            if let Ok(n) = v.parse() {
+                settings.waste_rate = n;
+            }
+        }
+        if let Some(v) = self.get_setting("profit_rate")? {
+            if let Ok(n) = v.parse() {
+                settings.profit_rate = n;
+            }
+        }
         if let Some(v) = self.get_setting("theme")? {
             settings.theme = match v.as_str() {
                 "light" => ThemePreference::Light,
@@ -109,6 +120,8 @@ impl Store {
             "electricity_price",
             &settings.electricity_price.to_string(),
         )?;
+        self.set_setting("waste_rate", &settings.waste_rate.to_string())?;
+        self.set_setting("profit_rate", &settings.profit_rate.to_string())?;
         self.set_setting("theme", match settings.theme {
             ThemePreference::Light => "light",
             ThemePreference::Dark => "dark",
@@ -150,11 +163,11 @@ mod tests {
     #[test]
     fn in_memory_store_migrates() {
         let store = Store::open_in_memory().unwrap();
-        let count: i64 = store
+        let version: i64 = store
             .conn()
-            .query_row("SELECT COUNT(*) FROM schema_version", [], |r| r.get(0))
+            .query_row("SELECT MAX(version) FROM schema_version", [], |r| r.get(0))
             .unwrap();
-        assert_eq!(count, 1);
+        assert_eq!(version, crate::migrations::MIGRATIONS.len() as i64);
     }
 
     #[test]
@@ -168,6 +181,8 @@ mod tests {
         let mut changed = defaults;
         changed.currency = "USD".into();
         changed.electricity_price = 4.5;
+        changed.waste_rate = 7.5;
+        changed.profit_rate = 25.0;
         changed.theme = ThemePreference::Dark;
         changed.formula_path = Some("/tmp/f.toml".into());
         store.save_settings(&changed).unwrap();
@@ -175,6 +190,8 @@ mod tests {
         let loaded = store.get_settings().unwrap();
         assert_eq!(loaded.currency, "USD");
         assert!((loaded.electricity_price - 4.5).abs() < 1e-9);
+        assert!((loaded.waste_rate - 7.5).abs() < 1e-9);
+        assert!((loaded.profit_rate - 25.0).abs() < 1e-9);
         assert_eq!(loaded.theme, ThemePreference::Dark);
         assert_eq!(loaded.formula_path.as_deref(), Some("/tmp/f.toml"));
     }

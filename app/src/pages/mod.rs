@@ -5,12 +5,13 @@ pub mod filaments;
 pub mod history;
 pub mod import;
 pub mod printers;
+pub mod quotes;
 pub mod settings;
 
 use std::rc::Rc;
 
 use libadwaita::prelude::*;
-use libadwaita::{Clamp, StatusPage};
+use libadwaita::{ActionRow, Clamp, StatusPage};
 
 use crate::state::AppCtx;
 
@@ -52,6 +53,37 @@ pub fn heading(text: &str) -> gtk::Label {
     label.set_xalign(0.0);
     label.add_css_class("heading");
     label
+}
+
+/// A plain, non-activatable two-line row for metadata.
+pub fn info_row(title: &str, subtitle: &str) -> ActionRow {
+    ActionRow::builder()
+        .title(title)
+        .subtitle(subtitle)
+        .activatable(false)
+        .build()
+}
+
+/// Dim, vertically centered label used as a row suffix.
+pub fn value_label(text: &str) -> gtk::Label {
+    let label = gtk::Label::new(Some(text));
+    label.add_css_class("dim-label");
+    label.set_valign(gtk::Align::Center);
+    label
+}
+
+/// Format a formula value for display: money with the active currency,
+/// weights in kg and rates in percent.
+pub fn format_formula_value(name: &str, value: f64, currency: &str) -> String {
+    if name.ends_with("_kg") {
+        format!("{value:.3} kg")
+    } else if name.contains("rate") {
+        format!("%{value:.1}")
+    } else if currency.is_empty() {
+        format!("{value:.2}")
+    } else {
+        format!("{value:.2} {currency}")
+    }
 }
 
 /// Convenience alias used by every page builder.

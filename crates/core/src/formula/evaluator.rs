@@ -131,6 +131,7 @@ mod tests {
         m.insert("amortization_rate".into(), 100.0);
         m.insert("waste_rate".into(), 5.0);
         m.insert("profit_rate".into(), 30.0);
+        m.insert("discount_rate".into(), 0.0);
         m
     }
 

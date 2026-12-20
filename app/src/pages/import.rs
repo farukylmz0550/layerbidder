@@ -17,11 +17,6 @@ use libadwaita::{AlertDialog, ResponseAppearance};
 
 use super::Ctx;
 
-/// Fallback rates until they get their own settings rows (AGENTS.md:
-/// formulas stay in TOML; these are plain inputs, not formulas).
-const DEFAULT_WASTE_RATE: f64 = 5.0;
-const DEFAULT_PROFIT_RATE: f64 = 30.0;
-
 pub fn build(ctx: &Ctx) -> gtk::Widget {
     // Full-width page, vertically centered, never scrollable.
     let page = gtk::Box::new(gtk::Orientation::Vertical, 24);
@@ -203,6 +198,9 @@ fn preview_body(meta: &ExtractedMetadata) -> String {
         Some(h) => lines.push(format!("Tahmini süre: {h:.1} saat")),
         None => lines.push("Süre: dosyada yok (0 saat)".to_string()),
     }
+    if !meta.sources.is_empty() {
+        lines.push(format!("Okunan dosyalar: {}", meta.sources.join(", ")));
+    }
 
     if meta.filaments.is_empty() {
         lines.push("Filament: dosyada tespit edilmedi".to_string());
@@ -215,10 +213,14 @@ fn preview_body(meta: &ExtractedMetadata) -> String {
                 .or_else(|| f.color.clone())
                 .unwrap_or_else(|| format!("Slot {}", f.slot));
             let weight = f.weight_g.unwrap_or(0.0);
-            match f.purge_waste_g {
-                Some(purge) => parts.push(format!("{name}: {weight:.1} g (+{purge:.1} g fire)")),
-                None => parts.push(format!("{name}: {weight:.1} g")),
+            let mut usage = format!("{name}: {weight:.1} g");
+            if let Some(length) = f.length_m {
+                usage.push_str(&format!(" ({length:.1} m)"));
             }
+            if let Some(purge) = f.purge_waste_g {
+                usage.push_str(&format!(" (+{purge:.1} g fire)"));
+            }
+            parts.push(usage);
         }
         lines.push(format!("Filament: {}", parts.join(", ")));
     }
@@ -289,8 +291,8 @@ fn save_print(ctx: &Ctx, path: &std::path::Path, meta: &ExtractedMetadata) {
         printer: printer.clone(),
         duration_hours: meta.duration_hours.unwrap_or(0.0).max(0.0),
         electricity_price: ctx.settings.borrow().electricity_price,
-        waste_rate: DEFAULT_WASTE_RATE,
-        profit_rate: DEFAULT_PROFIT_RATE,
+        waste_rate: ctx.settings.borrow().waste_rate,
+        profit_rate: ctx.settings.borrow().profit_rate,
         filaments: usages.clone(),
     };
 

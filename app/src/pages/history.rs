@@ -1,4 +1,6 @@
-//! Print history: every saved calculation, newest first, with delete.
+//! Print history: every saved calculation, newest first, with search,
+//! a per-record detail view (calculation trace, filaments, source file)
+//! and delete.
 
 use std::rc::Rc;
 
@@ -7,34 +9,62 @@ use layerledger_core::model::PrintRecord;
 use libadwaita::prelude::*;
 use libadwaita::{ActionRow, AlertDialog, ResponseAppearance};
 
-use super::{boxed_list, heading, scrolled_clamp, status_page, Ctx};
+use super::{
+    boxed_list, format_formula_value, heading, info_row, scrolled_clamp, status_page, value_label,
+    Ctx,
+};
 
 pub fn build(ctx: &Ctx) -> gtk::Widget {
-    let container = gtk::Box::new(gtk::Orientation::Vertical, 12);
-    container.set_margin_top(24);
-    container.set_margin_bottom(24);
-    container.set_margin_start(24);
-    container.set_margin_end(24);
+    let page = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    page.set_margin_top(24);
+    page.set_margin_bottom(24);
+    page.set_margin_start(24);
+    page.set_margin_end(24);
 
-    render(ctx, &container);
+    // Search stays outside the re-rendered body so the query survives
+    // deletes and page switches.
+    let search = gtk::SearchEntry::new();
+    search.set_placeholder_text(Some("Başlık veya notlarda ara…"));
+    search.set_hexpand(true);
+    page.append(&search);
+
+    let container = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    render(ctx, &container, "");
+    page.append(&container);
+
+    {
+        let ctx = Rc::clone(ctx);
+        let container = container.clone();
+        search.connect_search_changed(move |entry| {
+            render(&ctx, &container, entry.text().as_str());
+        });
+    }
     // Re-render every time the page is shown again (e.g. after an
     // import on another page) — GtkStack maps/unmaps children on switch.
     {
         let ctx = Rc::clone(ctx);
-        let cb_container = container.clone();
-        container.connect_map(move |_| render(&ctx, &cb_container));
+        let container = container.clone();
+        let search = search.clone();
+        page.connect_map(move |_| render(&ctx, &container, search.text().as_str()));
     }
-    scrolled_clamp(&container).upcast::<gtk::Widget>()
+
+    scrolled_clamp(&page).upcast::<gtk::Widget>()
 }
 
-/// Rebuild the whole page body from the database (also used after a
-/// delete so the empty state can appear in place of the list).
-fn render(ctx: &Ctx, container: &gtk::Box) {
+/// Rebuild the list body from the database, filtered by `query`
+/// (empty = everything). Also used after a delete so the empty state
+/// can appear in place of the list.
+fn render(ctx: &Ctx, container: &gtk::Box, query: &str) {
     while let Some(child) = container.first_child() {
         container.remove(&child);
     }
 
-    let prints = match ctx.store.borrow().list_prints() {
+    let query = query.trim();
+    let prints = match if query.is_empty() {
+        ctx.store.borrow().list_prints()
+    } else {
+        ctx.store.borrow().search_prints(query)
+    } {
         Ok(p) => p,
         Err(e) => {
             ctx.toast(&format!("Baskılar okunamadı: {e}"));
@@ -43,16 +73,28 @@ fn render(ctx: &Ctx, container: &gtk::Box) {
     };
 
     if prints.is_empty() {
-        container.append(&status_page(
-            "Henüz baskı yok",
-            "İçe Aktar sayfasından bir .3mf dosyası seçtiğinizde \
-             kayıtlar burada listelenir.",
-            "clock-symbolic",
-        ));
+        if query.is_empty() {
+            container.append(&status_page(
+                "Henüz baskı yok",
+                "İçe Aktar sayfasından bir .3mf dosyası seçtiğinizde \
+                 kayıtlar burada listelenir.",
+                "clock-symbolic",
+            ));
+        } else {
+            container.append(&status_page(
+                "Sonuç yok",
+                &format!("“{query}” ile eşleşen baskı kaydı bulunamadı."),
+                "system-search-symbolic",
+            ));
+        }
         return;
     }
 
-    container.append(&heading("Kayıtlı Baskılar"));
+    container.append(&heading(if query.is_empty() {
+        "Kayıtlı Baskılar"
+    } else {
+        "Arama Sonuçları"
+    }));
     let list = boxed_list();
     for record in &prints {
         list.append(&row_for(ctx, container, record));
@@ -75,8 +117,16 @@ fn row_for(ctx: &Ctx, container: &gtk::Box, record: &PrintRecord) -> ActionRow {
     let row = ActionRow::builder()
         .title(record.title.as_str())
         .subtitle(format!("{total}{duration}"))
-        .activatable(false)
+        .activatable(true)
         .build();
+
+    // Row activation opens the full record (breakdown, filaments, source).
+    {
+        let record = record.clone();
+        let row_cb = row.clone();
+        let currency = currency.clone();
+        row.connect_activated(move |_| show_details(&row_cb, &record, &currency));
+    }
 
     let delete = Button::from_icon_name("user-trash-symbolic");
     delete.add_css_class("flat");
@@ -91,6 +141,80 @@ fn row_for(ctx: &Ctx, container: &gtk::Box, record: &PrintRecord) -> ActionRow {
 
     row.add_suffix(&delete);
     row
+}
+
+/// Read-only detail dialog: the stored calculation snapshot with its
+/// explainable trace, filament rows and provenance.
+fn show_details(parent: &ActionRow, record: &PrintRecord, currency: &str) {
+    let list = boxed_list();
+
+    // ---- Provenance ---------------------------------------------------
+    let when = record.created_at.chars().take(16).collect::<String>();
+    list.append(&info_row(
+        "Kaydedildiği tarih",
+        if when.is_empty() { "—" } else { &when },
+    ));
+    if let Some(h) = record.duration_hours {
+        list.append(&info_row("Süre", &format!("{h:.2} saat")));
+    }
+    if let Some(src) = &record.source_3mf {
+        list.append(&info_row("Kaynak 3MF", src));
+    }
+    if let Some(notes) = &record.notes {
+        if !notes.is_empty() {
+            list.append(&info_row("Not", notes));
+        }
+    }
+
+    // ---- Filaments ----------------------------------------------------
+    if !record.filaments.is_empty() {
+        for f in &record.filaments {
+            let row = ActionRow::builder()
+                .title(f.filament_name.as_str())
+                .subtitle(format!(
+                    "{:.1} g · fire {:.1} g · {:.2} / kg",
+                    f.weight_g, f.purge_waste_g, f.price_per_kg
+                ))
+                .activatable(false)
+                .build();
+            row.add_suffix(&value_label(&format!(
+                "{:.2} {currency}",
+                f.weight_g / 1000.0 * f.price_per_kg
+            )));
+            list.append(&row);
+        }
+    }
+
+    // ---- Calculation trace -------------------------------------------
+    for entry in &record.calculation.trace {
+        let row = ActionRow::builder()
+            .title(entry.label.as_str())
+            .subtitle(entry.expression.as_str())
+            .activatable(false)
+            .build();
+        row.add_suffix(&value_label(&format_formula_value(
+            &entry.name,
+            entry.value,
+            currency,
+        )));
+        list.append(&row);
+    }
+
+    let scroll = gtk::ScrolledWindow::builder()
+        .hscrollbar_policy(gtk::PolicyType::Never)
+        .vscrollbar_policy(gtk::PolicyType::Automatic)
+        .max_content_height(420)
+        .child(&list)
+        .build();
+
+    let dialog = AlertDialog::builder()
+        .heading(record.title.as_str())
+        .extra_child(&scroll)
+        .build();
+    dialog.add_response("close", "Kapat");
+    dialog.set_default_response(Some("close"));
+    dialog.set_close_response("close");
+    dialog.present(Some(parent));
 }
 
 /// Destructive action → confirmation dialog first (HIG).
@@ -117,7 +241,7 @@ fn confirm_delete(ctx: &Ctx, container: &gtk::Box, id: i64, title: &str) {
         match result {
             Ok(()) => {
                 ctx.toast("Baskı silindi");
-                render(&ctx, &container_for_cb);
+                render(&ctx, &container_for_cb, "");
             }
             Err(e) => ctx.toast(&format!("Silinemedi: {e}")),
         }

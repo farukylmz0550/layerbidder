@@ -19,3 +19,6 @@ amortization_cost = "printer_purchase_price * (amortization_rate / 100) * (durat
 total_cost = "filament_cost + waste_cost + electricity_cost + amortization_cost"
 profit_amount = "total_cost * profit_rate / 100"
 selling_price = "total_cost + profit_amount"
+# Teklif için: iskonto yalnızca teklif oluşturulurken girilir.
+discount_amount = "selling_price * discount_rate / 100"
+final_price = "selling_price - discount_amount"

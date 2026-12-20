@@ -15,6 +15,7 @@ pub const FORMULA_VARIABLES: &[(&str, &str)] = &[
     ("amortization_rate", "Amortisman oranı (%0–100)"),
     ("waste_rate", "Fire oranı (%)"),
     ("profit_rate", "Kâr oranı (%)"),
+    ("discount_rate", "Teklif iskonto oranı (%)"),
 ];
 
 /// Outputs of the `[per_filament]` section (summed across filaments).
@@ -31,6 +32,8 @@ pub const FORMULA_OUTPUTS: &[(&str, &str)] = &[
     ("total_cost", "Toplam baskı maliyeti (kâr hariç)"),
     ("profit_amount", "Kâr tutarı"),
     ("selling_price", "Önerilen satış fiyatı"),
+    ("discount_amount", "İskonto tutarı"),
+    ("final_price", "Teklif fiyatı (iskonto sonrası)"),
 ];
 
 /// All documented names for UI help panes.

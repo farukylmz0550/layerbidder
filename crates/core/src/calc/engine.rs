@@ -127,10 +127,12 @@ fn base_inputs(input: &CalculationInput) -> EvaluationContext {
     m.insert("amortization_rate".into(), input.printer.amortization_rate);
     m.insert("waste_rate".into(), input.waste_rate);
     m.insert("profit_rate".into(), input.profit_rate);
+    // Plain prints carry no discount; quotes override this value.
+    m.insert("discount_rate".into(), 0.0);
     m
 }
 
-fn label_for(name: &str) -> String {
+pub(crate) fn label_for(name: &str) -> String {
     crate::formula::schema::all_documented()
         .find(|(n, _)| *n == name)
         .map(|(_, desc)| desc.to_string())
