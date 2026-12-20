@@ -126,7 +126,8 @@ Değerlendirme sırasında ayrıca:
 - eksik girdi değişkeni → okunabilir hata,
 - sonsuz/NaN sonuç (sıfıra bölme) → hata.
 
-Hata mesajları Türkçedir; `[bölüm] 'formül': mesaj` biçimindedir.
+Çekirdek formül hata mesajları İngilizcedir; `[bölüm] 'formül': mesaj`
+biçimindedir. Arayüz metinleri seçilen dile çevrilir.
 
 ## Örnek hesaplama
 

@@ -62,18 +62,18 @@ pub fn parse_formulas(source: &str) -> Result<FormulaSet, Vec<FormulaError>> {
         Ok(f) => f,
         Err(e) => {
             return Err(vec![FormulaError {
-                section: "genel".into(),
+                section: "general".into(),
                 formula: None,
-                message: format!("TOML okunamadı: {e}"),
+                message: format!("failed to parse TOML: {e}"),
             }]);
         }
     };
 
     if file.per_filament.is_empty() && file.formulas.is_empty() {
         errors.push(FormulaError {
-            section: "genel".into(),
+            section: "general".into(),
             formula: None,
-            message: "hiç formül tanımlanmamış".into(),
+            message: "no formulas defined".into(),
         });
         return Err(errors);
     }
@@ -130,9 +130,9 @@ fn compile_section(
                 section: section.into(),
                 formula: Some(name.clone()),
                 message: if expr.trim().is_empty() {
-                    "ifade boş".into()
+                    "expression is empty".into()
                 } else {
-                    format!("geçersiz ifade '{expr}': {e}")
+                    format!("invalid expression '{expr}': {e}")
                 },
             }),
         }
@@ -147,7 +147,7 @@ fn compile_section(
                 errors.push(FormulaError {
                     section: section.into(),
                     formula: Some(name.clone()),
-                    message: format!("bilinmeyen değişken '{ident}'"),
+                    message: format!("unknown variable '{ident}'"),
                 });
             }
         }
@@ -159,7 +159,7 @@ fn compile_section(
         errors.push(FormulaError {
             section: section.into(),
             formula: None,
-            message: format!("döngüsel bağımlılık: {}", cycle.join(" → ")),
+            message: format!("circular dependency: {}", cycle.join(" → ")),
         });
     }
 
@@ -363,7 +363,7 @@ mod tests {
     fn circular_dependency_is_detected() {
         let src = "[formulas]\na = \"b + 1\"\nb = \"a + 1\"";
         let errs = parse_formulas(src).unwrap_err();
-        assert!(errs.iter().any(|e| e.message.contains("döngüsel")));
+        assert!(errs.iter().any(|e| e.message.contains("circular")));
     }
 
     #[test]

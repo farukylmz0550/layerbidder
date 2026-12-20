@@ -23,17 +23,17 @@ pub fn calculate_quote(
 ) -> Result<CalculationResult, CoreError> {
     if !(0.0..=100.0).contains(&profit_rate) {
         return Err(CoreError::Calculation(
-            "kâr oranı %0–100 aralığında olmalı".into(),
+            "profit rate must be within 0–100%".into(),
         ));
     }
     if !(0.0..=100.0).contains(&discount_rate) {
         return Err(CoreError::Calculation(
-            "iskonto oranı %0–100 aralığında olmalı".into(),
+            "discount rate must be within 0–100%".into(),
         ));
     }
     if base.values.is_empty() {
         return Err(CoreError::Calculation(
-            "teklif için hesaplanmış bir baskı gerekli".into(),
+            "a calculated print is required for a quote".into(),
         ));
     }
 

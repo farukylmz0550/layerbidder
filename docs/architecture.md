@@ -132,7 +132,8 @@ Daha yeni bir manifest sürümü reddedilir.
 
 ## Hata yönetimi
 
-- Kullanıcıya giden her hata mesajı Türkçe ve insan-okunurdur.
+- `core` hata mesajları İngilizcedir; arayüz metinleri seçilen dile
+  çevrilir. `db` ve `app` mesajları Türkçedir.
 - `CoreError`, `DbError`, `ReportError` `thiserror` ile tanımlıdır.
 - GUI'de basit geri bildirim toast; yıkıcı işlemler önce onay dialogu
   (HIG: iptal solda, somut fiil etiketi).
@@ -172,5 +173,5 @@ Daha yeni bir manifest sürümü reddedilir.
 - `PrinterProfile.other_params` alanı formül motoruna bağlanmadı.
 - Paylaşılan bir "gerçek zamanlı önizleme" yok; hesap içe aktarma/teklif
   akışında yapılır.
-- Arayüz 6 dilde, ancak CLI çıktısı ve çekirdek hata mesajları Türkçedir
-  ([i18n.md](i18n.md)).
+- Arayüz 6 dilde; CLI çıktısı ve `db` hata mesajları Türkçe, `core`
+  hata mesajları İngilizcedir ([i18n.md](i18n.md)).

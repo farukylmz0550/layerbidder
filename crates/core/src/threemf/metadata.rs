@@ -53,7 +53,7 @@ pub fn extract<R: Read + Seek>(archive: &mut ZipArchive<R>) -> Result<ExtractedM
         .map(|s| s.to_string())
         .collect();
     if names.is_empty() {
-        return Err(CoreError::MalformedArchive("arşiv boş".into()));
+        return Err(CoreError::MalformedArchive("archive is empty".into()));
     }
 
     let mut out = ExtractedMetadata::default();
@@ -66,7 +66,7 @@ pub fn extract<R: Read + Seek>(archive: &mut ZipArchive<R>) -> Result<ExtractedM
             out.sources.push("Metadata/slice_info.config".into());
             if info.plates > 1 {
                 out.warnings.push(format!(
-                    "{} plaka bulundu; süre ve filamentler toplandı",
+                    "{} plates found; time and filaments were summed",
                     info.plates
                 ));
             }
@@ -90,7 +90,7 @@ pub fn extract<R: Read + Seek>(archive: &mut ZipArchive<R>) -> Result<ExtractedM
                 ..Default::default()
             }).collect();
             out.warnings.push(
-                "Filament ağırlıkları dosyada yok; elle girilmesi gerekiyor".into(),
+                "Filament weights are missing from the file; enter them manually".into(),
             );
         }
     }
@@ -117,7 +117,7 @@ pub fn extract<R: Read + Seek>(archive: &mut ZipArchive<R>) -> Result<ExtractedM
                 })
                 .collect();
             out.warnings.push(
-                "Filament ağırlıkları dosyada yok; elle girilmesi gerekiyor".into(),
+                "Filament weights are missing from the file; enter them manually".into(),
             );
         }
     }
@@ -152,16 +152,16 @@ pub fn extract<R: Read + Seek>(archive: &mut ZipArchive<R>) -> Result<ExtractedM
     // 6. Warnings for anything the user must fill in manually.
     if out.duration_hours.is_none() {
         out.warnings
-            .push("Baskı süresi bulunamadı; elle girilmesi gerekiyor".into());
+            .push("Print time not found; enter it manually".into());
     }
     if out.filaments.is_empty() {
         out.warnings.push(
-            "Dosyada filament bilgisi bulunamadı; elle girilmesi gerekiyor".into(),
+            "No filament information found in the file; enter it manually".into(),
         );
     }
     if out.slicer.is_none() && out.printer.is_none() && out.sources.len() <= 1 {
         out.warnings
-            .push("Tanınan slicer/yazıcı metadatası bulunamadı".into());
+            .push("No recognized slicer/printer metadata found".into());
     }
 
     Ok(out)

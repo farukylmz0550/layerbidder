@@ -88,15 +88,15 @@ fn evaluate_section(
             .eval_number_with_context(&ctx)
             .map_err(|e| match &e {
                 EvalexprError::VariableIdentifierNotFound(var) => CoreError::FormulaInvalid(format!(
-                    "formül '{}': '{}' değişkeni sağlanmamış",
+                    "formula '{}': variable '{}' was not provided",
                     formula.name, var
                 )),
-                _ => CoreError::FormulaEval(format!("formül '{}': {e}", formula.name)),
+                _ => CoreError::FormulaEval(format!("formula '{}': {e}", formula.name)),
             })?;
 
         if !value.is_finite() {
             return Err(CoreError::FormulaEval(format!(
-                "formül '{}': sonuç sonsuz veya NaN (sıfıra bölme olabilir)",
+                "formula '{}': result is infinite or NaN (possible division by zero)",
                 formula.name
             )));
         }

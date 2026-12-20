@@ -67,11 +67,12 @@ dolu değerdir.
 ## Ağırlık bulunamazsa
 
 Dosyada yalnızca filament tipi varsa (ör. kesilmemiş proje), slotlar
-tip/renkle doldurulur ve şu uyarı eklenir:
-“Filament ağırlıkları dosyada yok; elle girilmesi gerekiyor”.
+tip/renkle doldurulur ve şu uyarı eklenir (çekirdek mesajları
+İngilizcedir):
+“Filament weights are missing from the file; enter them manually”.
 
-Hiç filament yoksa: “Dosyada filament bilgisi bulunamadı; elle girilmesi
-gerekiyor”. Süre yoksa benzer şekilde uyarılır.
+Hiç filament yoksa: “No filament information found in the file; enter it
+manually”. Süre yoksa benzer şekilde uyarılır.
 
 ## Sınırlar
 
@@ -79,7 +80,7 @@ gerekiyor”. Süre yoksa benzer şekilde uyarılır.
 - Bambu/Orca'nın plaka bazlı detaylarından yalnızca toplamlar alınır.
 - Şifreli/parola korumalı 3MF desteklenmez (ZIP açılamazsa okunabilir
   hata döner).
-- Bozuk ZIP → `3MF dosyası okunamadı`; eksik metadata → uyarı, hata değil.
+- Bozuk ZIP → `failed to read 3MF file`; eksik metadata → uyarı, hata değil.
 
 ## Komut satırı
 

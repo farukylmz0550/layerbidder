@@ -36,12 +36,12 @@ pub struct CalculationInput {
 pub fn calculate(input: &CalculationInput, formulas: &FormulaSet) -> Result<CalculationResult, CoreError> {
     if input.filaments.is_empty() {
         return Err(CoreError::Calculation(
-            "en az bir filament gerekli".into(),
+            "at least one filament is required".into(),
         ));
     }
     if !(0.0..=100.0).contains(&input.waste_rate) || !(0.0..=100.0).contains(&input.profit_rate) {
         return Err(CoreError::Calculation(
-            "fire ve kâr oranları %0–100 aralığında olmalı".into(),
+            "waste and profit rates must be within 0–100%".into(),
         ));
     }
 

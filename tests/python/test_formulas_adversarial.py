@@ -32,7 +32,7 @@ class FormulaAdversarial(CliTestCase):
         cp = self.cli("--validate-formulas", p)
         self.assert_graceful(cp, "döngü")
         self.assertEqual(cp.returncode, 2, cp.stderr)
-        self.assertIn("döngü", (cp.stdout + cp.stderr).lower())
+        self.assertIn("circular", (cp.stdout + cp.stderr).lower())
 
     def test_self_reference(self):
         p = write(self.tmp / "self.toml", '[formulas]\ntotal_cost = "total_cost + 1"\n')

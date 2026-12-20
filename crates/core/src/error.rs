@@ -4,25 +4,25 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum CoreError {
-    #[error("3MF dosyası okunamadı: {0}")]
+    #[error("failed to read 3MF file: {0}")]
     Archive(String),
 
-    #[error("3MF içinde beklenmeyen yapı: {0}")]
+    #[error("unexpected structure in 3MF: {0}")]
     MalformedArchive(String),
 
-    #[error("Formül yapılandırma hatası: {0}")]
+    #[error("formula configuration error: {0}")]
     FormulaConfig(String),
 
-    #[error("Formül geçersiz: {0}")]
+    #[error("invalid formula: {0}")]
     FormulaInvalid(String),
 
-    #[error("Formül değerlendirilemedi: {0}")]
+    #[error("failed to evaluate formula: {0}")]
     FormulaEval(String),
 
-    #[error("Hesaplama hatası: {0}")]
+    #[error("calculation error: {0}")]
     Calculation(String),
 
-    #[error("Yedekleme hatası: {0}")]
+    #[error("backup error: {0}")]
     Backup(String),
 }
 

@@ -61,7 +61,7 @@ pub fn create(
     out_path: &Path,
 ) -> Result<BackupManifest> {
     let db_bytes = std::fs::read(db_path)
-        .map_err(|e| backup_err(format!("veritabanı okunamadı ({}): {e}", db_path.display())))?;
+        .map_err(|e| backup_err(format!("failed to read database ({}): {e}", db_path.display())))?;
 
     let mut files = vec![DB_ENTRY.to_string()];
     let mut entries: Vec<(String, Vec<u8>)> = vec![(DB_ENTRY.to_string(), db_bytes)];
@@ -73,14 +73,14 @@ pub fn create(
     let wal_path = Path::new(&wal_path_str);
     if wal_path.exists() {
         let wal = std::fs::read(wal_path)
-            .map_err(|e| backup_err(format!("WAL okunamadı: {e}")))?;
+            .map_err(|e| backup_err(format!("failed to read WAL: {e}")))?;
         files.push(wal_name.clone());
         entries.push((wal_name, wal));
     }
 
     if formula_path.exists() {
         let formulas = std::fs::read(formula_path)
-            .map_err(|e| backup_err(format!("formül dosyası okunamadı: {e}")))?;
+            .map_err(|e| backup_err(format!("failed to read formula file: {e}")))?;
         files.push(FORMULA_ENTRY.to_string());
         entries.push((FORMULA_ENTRY.to_string(), formulas));
     }
@@ -91,30 +91,30 @@ pub fn create(
         files,
     };
     let manifest_json = serde_json::to_string_pretty(&manifest)
-        .map_err(|e| backup_err(format!("manifest oluşturulamadı: {e}")))?;
+        .map_err(|e| backup_err(format!("failed to build manifest: {e}")))?;
 
     if let Some(parent) = out_path.parent() {
         std::fs::create_dir_all(parent)
-            .map_err(|e| backup_err(format!("klasör oluşturulamadı: {e}")))?;
+            .map_err(|e| backup_err(format!("failed to create directory: {e}")))?;
     }
     let file = std::fs::File::create(out_path)
-        .map_err(|e| backup_err(format!("yedek dosyası açılamadı: {e}")))?;
+        .map_err(|e| backup_err(format!("failed to open backup file: {e}")))?;
     let mut zip = ZipWriter::new(std::io::BufWriter::new(file));
 
     zip.start_file(MANIFEST_NAME, file_options())
-        .map_err(|e| backup_err(format!("zip yazılamadı: {e}")))?;
+        .map_err(|e| backup_err(format!("failed to write zip: {e}")))?;
     zip.write_all(manifest_json.as_bytes())
-        .map_err(|e| backup_err(format!("zip yazılamadı: {e}")))?;
+        .map_err(|e| backup_err(format!("failed to write zip: {e}")))?;
 
     for (name, bytes) in &entries {
         zip.start_file(name.as_str(), file_options())
-            .map_err(|e| backup_err(format!("zip yazılamadı: {e}")))?;
+            .map_err(|e| backup_err(format!("failed to write zip: {e}")))?;
         zip.write_all(bytes)
-            .map_err(|e| backup_err(format!("zip yazılamadı: {e}")))?;
+            .map_err(|e| backup_err(format!("failed to write zip: {e}")))?;
     }
 
     zip.finish()
-        .map_err(|e| backup_err(format!("zip tamamlanamadı: {e}")))?;
+        .map_err(|e| backup_err(format!("failed to finish zip: {e}")))?;
     Ok(manifest)
 }
 
@@ -122,24 +122,24 @@ pub fn create(
 /// touching any other file (safe pre-flight check before restore).
 pub fn inspect(zip_path: &Path) -> Result<BackupManifest> {
     let file = std::fs::File::open(zip_path)
-        .map_err(|e| backup_err(format!("yedek açılamadı ({}): {e}", zip_path.display())))?;
+        .map_err(|e| backup_err(format!("failed to open backup ({}): {e}", zip_path.display())))?;
     let mut archive = ZipArchive::new(file)
-        .map_err(|e| backup_err(format!("geçersiz yedek arşivi: {e}")))?;
+        .map_err(|e| backup_err(format!("invalid backup archive: {e}")))?;
 
     let mut manifest_entry = archive
         .by_name(MANIFEST_NAME)
-        .map_err(|e| backup_err(format!("manifest yok: {e}")))?;
+        .map_err(|e| backup_err(format!("manifest missing: {e}")))?;
     let mut json = String::new();
     manifest_entry
         .read_to_string(&mut json)
-        .map_err(|e| backup_err(format!("manifest okunamadı: {e}")))?;
+        .map_err(|e| backup_err(format!("failed to read manifest: {e}")))?;
 
     let manifest: BackupManifest = serde_json::from_str(&json)
-        .map_err(|e| backup_err(format!("manifest bozuk: {e}")))?;
+        .map_err(|e| backup_err(format!("corrupt manifest: {e}")))?;
 
     if manifest.version > BACKUP_VERSION {
         return Err(backup_err(format!(
-            "yedek sürümü desteklenmiyor: {} (en fazla {BACKUP_VERSION})",
+            "unsupported backup version: {} (max {BACKUP_VERSION})",
             manifest.version
         )));
     }
@@ -155,9 +155,9 @@ pub fn restore(zip_path: &Path, db_out: &Path, formula_out: &Path) -> Result<Bac
     let manifest = inspect(zip_path)?;
 
     let file = std::fs::File::open(zip_path)
-        .map_err(|e| backup_err(format!("yedek açılamadı: {e}")))?;
+        .map_err(|e| backup_err(format!("failed to open backup: {e}")))?;
     let mut archive = ZipArchive::new(file)
-        .map_err(|e| backup_err(format!("geçersiz yedek arşivi: {e}")))?;
+        .map_err(|e| backup_err(format!("invalid backup archive: {e}")))?;
 
     // Never let an old WAL journal replay onto the restored database.
     for suffix in ["", "-wal", "-shm"] {
@@ -165,12 +165,12 @@ pub fn restore(zip_path: &Path, db_out: &Path, formula_out: &Path) -> Result<Bac
         let stale = Path::new(&stale_name);
         if stale.exists() {
             std::fs::remove_file(stale)
-                .map_err(|e| backup_err(format!("eski veritabanı silinemedi: {e}")))?;
+                .map_err(|e| backup_err(format!("failed to delete old database: {e}")))?;
         }
     }
     if let Some(parent) = db_out.parent() {
         std::fs::create_dir_all(parent)
-            .map_err(|e| backup_err(format!("klasör oluşturulamadı: {e}")))?;
+            .map_err(|e| backup_err(format!("failed to create directory: {e}")))?;
     }
 
     // Database (required — inspect() already validated the manifest).
@@ -178,13 +178,13 @@ pub fn restore(zip_path: &Path, db_out: &Path, formula_out: &Path) -> Result<Bac
     {
         let mut db_entry = archive
             .by_name(DB_ENTRY)
-            .map_err(|e| backup_err(format!("yedekte veritabanı yok: {e}")))?;
+            .map_err(|e| backup_err(format!("backup contains no database: {e}")))?;
         db_entry
             .read_to_end(&mut db_bytes)
-            .map_err(|e| backup_err(format!("veritabanı okunamadı: {e}")))?;
+            .map_err(|e| backup_err(format!("failed to read database: {e}")))?;
     }
     std::fs::write(db_out, &db_bytes)
-        .map_err(|e| backup_err(format!("veritabanı yazılamadı: {e}")))?;
+        .map_err(|e| backup_err(format!("failed to write database: {e}")))?;
 
     // WAL sidecar, when the archive carries one.
     let wal_entry_name = format!("{DB_ENTRY}-wal");
@@ -192,11 +192,11 @@ pub fn restore(zip_path: &Path, db_out: &Path, formula_out: &Path) -> Result<Bac
         let mut wal_bytes = Vec::new();
         wal_entry
             .read_to_end(&mut wal_bytes)
-            .map_err(|e| backup_err(format!("WAL okunamadı: {e}")))?;
+            .map_err(|e| backup_err(format!("failed to read WAL: {e}")))?;
         drop(wal_entry);
         let wal_out = format!("{}-wal", db_out.display());
         std::fs::write(Path::new(&wal_out), &wal_bytes)
-            .map_err(|e| backup_err(format!("WAL yazılamadı: {e}")))?;
+            .map_err(|e| backup_err(format!("failed to write WAL: {e}")))?;
     }
 
     // Formula file, when the archive carries one.
@@ -204,14 +204,14 @@ pub fn restore(zip_path: &Path, db_out: &Path, formula_out: &Path) -> Result<Bac
         let mut formula_bytes = Vec::new();
         formula_entry
             .read_to_end(&mut formula_bytes)
-            .map_err(|e| backup_err(format!("formüller okunamadı: {e}")))?;
+            .map_err(|e| backup_err(format!("failed to read formulas: {e}")))?;
         drop(formula_entry);
         if let Some(parent) = formula_out.parent() {
             std::fs::create_dir_all(parent)
-                .map_err(|e| backup_err(format!("klasör oluşturulamadı: {e}")))?;
+                .map_err(|e| backup_err(format!("failed to create directory: {e}")))?;
         }
         std::fs::write(formula_out, &formula_bytes)
-            .map_err(|e| backup_err(format!("formüller yazılamadı: {e}")))?;
+            .map_err(|e| backup_err(format!("failed to write formulas: {e}")))?;
     }
 
     Ok(manifest)
@@ -323,7 +323,7 @@ mod tests {
         zip.finish().unwrap();
 
         let err = inspect(&out).unwrap_err();
-        assert!(err.to_string().contains("sürüm"));
+        assert!(err.to_string().contains("version"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
