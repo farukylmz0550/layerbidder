@@ -22,7 +22,10 @@ and analyze print costs. It works fully offline.
 - **Configurable formulas** — calculation formulas live in an external TOML file
   and can be changed without recompiling. Formulas are validated (unknown
   variables, circular dependencies) and safely evaluated.
-- **Print history** — save, browse, search and filter previous calculations.
+- **Print history** — save, browse and search previous calculations, with a
+  per-record detail view (cost breakdown, filaments, source file).
+- **Customer quotes** — derive a quote from a saved print and enter only the
+  discount; the final price is computed by the formula set.
 - **Comparison & batch calculations** — compare prints, compute combined
   production costs.
 - **What-if analysis** — temporarily change inputs and see results without
@@ -69,10 +72,13 @@ Requirements: Rust (stable), `gtk4-devel`, `libadwaita-devel`, `libzip-devel`,
 
 ## Configuration
 
-- Database: `~/.local/share/layerledger/layerledger.db`
-- Formulas: `~/.config/layerledger/formulas.toml` (defaults are embedded and
+- Database: `~/.local/share/layer-ledger/layerledger.db`
+- Formulas: `~/.config/layer-ledger/formulas.toml` (defaults are embedded and
   can be restored from the app)
-- See `docs/formulas.md` for every variable, formula and operator.
+- See `docs/formulas.md` for every variable, formula and operator,
+  `docs/threemf.md` for the 3MF extraction pipeline and
+  `docs/architecture.md` for the crate layout, database schema and design
+  decisions.
 
 ## Development workflow
 
