@@ -30,6 +30,26 @@
   <launchable type="desktop-id">io.github.farukylmz0550.layerledger.desktop</launchable>
   <url type="homepage">https://github.com/farukylmz0550/layerledger</url>
   <url type="bugtracker">https://github.com/farukylmz0550/layerledger/issues</url>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>Dashboard</caption>
+      <image>https://raw.githubusercontent.com/farukylmz0550/layerledger/main/docs/screenshots/dashboard.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Import a 3MF file</caption>
+      <image>https://raw.githubusercontent.com/farukylmz0550/layerledger/main/docs/screenshots/import.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Print history and cost details</caption>
+      <image>https://raw.githubusercontent.com/farukylmz0550/layerledger/main/docs/screenshots/history.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Customer quotes</caption>
+      <image>https://raw.githubusercontent.com/farukylmz0550/layerledger/main/docs/screenshots/quotes.png</image>
+    </screenshot>
+  </screenshots>
+
   <provides>
     <binary>layerledger</binary>
   </provides>

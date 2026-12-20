@@ -23,7 +23,7 @@ const APP_ID: &str = "io.github.farukylmz0550.layerledger";
 const PAGES: &[(&str, &str, &str, &str)] = &[
     ("dashboard", "Panel", "view-grid-symbolic", "Panel"),
     ("import", "İçe Aktar", "document-open-symbolic", "İçe Aktar"),
-    ("history", "Baskı Geçmişi", "clock-symbolic", "Baskı Geçmişi"),
+    ("history", "Baskı Geçmişi", "document-open-recent-symbolic", "Baskı Geçmişi"),
     ("quotes", "Teklifler", "document-send-symbolic", "Teklifler"),
     ("printers", "Yazıcılar", "printer-symbolic", "Yazıcılar"),
     ("filaments", "Filamentler", "media-floppy-symbolic", "Filamentler"),
@@ -139,7 +139,13 @@ fn wire_navigation(sidebar_list: &gtk::ListBox, stack: &gtk::Stack, title_label:
         }
     });
 
-    if let Some(row) = sidebar_list.row_at_index(0) {
+    // Screenshot/dev aid: open a specific sidebar page at startup.
+    // Unknown values are ignored and the first page is selected.
+    let start = std::env::var("LAYERLEDGER_START_PAGE")
+        .ok()
+        .and_then(|slug| PAGES.iter().position(|(id, _, _, _)| *id == slug))
+        .unwrap_or(0) as i32;
+    if let Some(row) = sidebar_list.row_at_index(start) {
         sidebar_list.select_row(Some(&row));
     }
 }
