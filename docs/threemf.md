@@ -1,98 +1,102 @@
-# 3MF okuma
+# Reading 3MF
 
-3MF, bir ZIP arşividir (OPC paketi). LayerLedger mesh verisini çizmez;
-yalnızca kesici programın (slicer) arşive yazdığı **metadata**yı okur ve
-maliyet hesabına hazır hale getirir.
+3MF is a ZIP archive (an OPC package). LayerLedger does not render mesh
+data; it only reads the **metadata** the slicer wrote into the archive
+and prepares it for cost calculation.
 
-## Boru hattı
+## Pipeline
 
-`threemf::parse_file(path)` → ZIP açılır → `metadata::extract()` tüm
-adapter'ları çalıştırır → `ExtractedMetadata` döner.
+`threemf::parse_file(path)` → the ZIP is opened → `metadata::extract()`
+runs all adapters → `ExtractedMetadata` is returned.
 
-Eksik her alan `None` kalır; arayüz bunları “elle girilmesi gerekiyor”
-uyarısıyla gösterir. Tanınmayan dosya hata değildir: mümkün olan her şey
-çıkarılır, kalanı uyarı olur.
+Every missing field stays `None`; the UI shows it with an "enter
+manually" warning. An unrecognized file is not an error: everything
+possible is extracted, and the rest becomes a warning.
 
-## Adapter'lar
+## Adapters
 
-| Dosya | Kullananlar | Çıkarılan |
+| File | Used by | Extracted |
 | --- | --- | --- |
-| `Metadata/slice_info.config` | Bambu Studio, OrcaSlicer, Creality Print | Süre (saniye), plaka sayısı, filament slotu başına `used_g`, `used_m`, `flush_g`, tip, renk |
-| `Metadata/project_settings.config` | Bambu Studio, OrcaSlicer, Creality Print | Yazıcı modeli, filament tipleri (`filament_type`), renkler (`filament_colour`) |
-| `Metadata/Slic3r_PE.config` | PrusaSlicer | Yazıcı (`printer_model`, `printer_settings_id`), filament tipleri (`filament_type`, `filament_settings_id`), uygulama adı |
-| `3D/3dmodel.model` | Hepsi (çekirdek 3MF) | `Application` metadata'sı, varsa `Printer` / `Printer_name` |
+| `Metadata/slice_info.config` | Bambu Studio, OrcaSlicer, Creality Print | Time (seconds), plate count, per filament slot `used_g`, `used_m`, `flush_g`, type, color |
+| `Metadata/project_settings.config` | Bambu Studio, OrcaSlicer, Creality Print | Printer model, filament types (`filament_type`), colors (`filament_colour`) |
+| `Metadata/Slic3r_PE.config` | PrusaSlicer | Printer (`printer_model`, `printer_settings_id`), filament types (`filament_type`, `filament_settings_id`), application name |
+| `3D/3dmodel.model` | All (core 3MF) | `Application` metadata, `Printer` / `Printer_name` when present |
 
-Cura, ayarlarını `3D/3dmodel.model` içindeki metadata olarak yazar; bu
-yüzden aynı adapter Cura için de kullanılır (`Cura/` girdileri varsa
-slicer adı buna göre tahmin edilir).
+Cura writes its settings as metadata inside `3D/3dmodel.model`, so the
+same adapter is used for Cura (`Cura/` entries, when present, also let the
+slicer name be inferred).
 
-`project_settings.config` ve `Slic3r_PE.config` değerleri hem JSON dizi
-(`["PLA","PETG"]`) hem noktalı virgüllü metin (`"PLA;PETG"`) biçiminde
-kabul edilir.
+`project_settings.config` and `Slic3r_PE.config` values are accepted both
+as JSON arrays (`["PLA","PETG"]`) and semicolon-separated strings
+(`"PLA;PETG"`).
 
-## Öncelik ve birleştirme
+## Priority and merging
 
-1. `slice_info.config` varsa **süre ve filament tüketimi** ondan gelir;
-   çok plakalı işlerde plakalar toplanır ve bir uyarı eklenir.
-2. Yazıcı adı ve filament kimliği eksikse yapılandırma dosyaları tamamlar.
-3. Slicer adı en son `Application` metadata'sından ya da arşivde bulunan
-   dosyalardan tahmin edilir.
+1. When `slice_info.config` exists, **time and filament consumption**
+   come from it; for multi-plate jobs the plates are summed and a
+   warning is added.
+2. If the printer name or filament identity is missing, config files fill
+   it in.
+3. The slicer name is inferred last, from `Application` metadata or from
+   the files present in the archive.
 
-Aynı slot birden çok plakada görünürse `merge_slot` ile tek satırda
-toplanır: ağırlık, uzunluk ve purge değerleri toplanır; tip/renk ilk
-dolu değerdir.
+If the same slot appears on several plates, `merge_slot` folds it into
+one row: weight, length and purge values are summed; type/color keep the
+first non-empty value.
 
-## Çıktı (`ExtractedMetadata`)
+## Output (`ExtractedMetadata`)
 
-| Alan | Anlam |
+| Field | Meaning |
 | --- | --- |
-| `slicer` | Kesici program adı (ör. `BambuStudio 1.9.4`) |
-| `printer` | Yazıcı adı/modeli |
-| `duration_hours` | Tahmini baskı süresi (saat) |
-| `filaments` | Slot başına `FilamentUsage` listesi |
-| `warnings` | Eksik/okunamayan veri için Türkçe açıklamalar |
-| `sources` | Veriye katkıda bulunan arşiv girdileri |
+| `slicer` | Slicer name (e.g. `BambuStudio 1.9.4`) |
+| `printer` | Printer name/model |
+| `duration_hours` | Estimated print duration (hours) |
+| `filaments` | Per-slot `FilamentUsage` list |
+| `warnings` | English descriptions of missing/unreadable data |
+| `sources` | Archive entries that contributed data |
 
 `FilamentUsage`:
 
-| Alan | Anlam |
+| Field | Meaning |
 | --- | --- |
-| `slot` | 1 tabanlı filament yuvası |
+| `slot` | 1-based filament slot |
 | `material` | `PLA`, `PETG`, … |
 | `color` | `#RRGGBB` |
-| `weight_g` | Model ağırlığı (gram) |
-| `length_m` | Kullanılan filament uzunluğu (metre) |
-| `purge_waste_g` | Purge/fire malzemesi (gram) |
+| `weight_g` | Model weight (grams) |
+| `length_m` | Filament length used (metres) |
+| `purge_waste_g` | Purge/waste material (grams) |
 
-## Ağırlık bulunamazsa
+## When weight cannot be found
 
-Dosyada yalnızca filament tipi varsa (ör. kesilmemiş proje), slotlar
-tip/renkle doldurulur ve şu uyarı eklenir (çekirdek mesajları
-İngilizcedir):
-“Filament weights are missing from the file; enter them manually”.
+If the file only carries filament types (e.g. an unsliced project), slots
+are filled with type/color and this warning is added (core messages are
+English): “Filament weights are missing from the file; enter them
+manually”.
 
-Hiç filament yoksa: “No filament information found in the file; enter it
-manually”. Süre yoksa benzer şekilde uyarılır.
+If there is no filament at all: “No filament information found in the
+file; enter it manually”. Missing time is warned about the same way.
 
-## Sınırlar
+## Limits
 
-- Mesh, geometri ve nesne bazlı maliyet kırılımı okunmaz.
-- Bambu/Orca'nın plaka bazlı detaylarından yalnızca toplamlar alınır.
-- Şifreli/parola korumalı 3MF desteklenmez (ZIP açılamazsa okunabilir
-  hata döner).
-- Bozuk ZIP → `failed to read 3MF file`; eksik metadata → uyarı, hata değil.
+- Mesh, geometry and per-object cost breakdown are not read.
+- Only totals are taken from Bambu/Orca plate details.
+- Encrypted/password-protected 3MF is not supported (if the ZIP cannot be
+  opened, a readable error is returned).
+- Corrupt ZIP → `failed to read 3MF file`; missing metadata → warning,
+  not an error.
 
-## Komut satırı
+## Command line
 
 ```sh
 layerledger --import model.3mf
 ```
 
-Çıktı, `ExtractedMetadata` yapısının JSON'udur (GUI önizlemesiyle aynı
-veri). Bu komut GTK başlatmaz; test ve otomasyonda güvenle kullanılır.
+The output is the `ExtractedMetadata` structure as JSON (the same data as
+the GUI preview). This command does not start GTK, so it is safe in tests
+and automation.
 
-## Testler
+## Tests
 
-Adapter'ların her biri kendi birim testleriyle gelir (`crates/core/src/
-threemf/adapters/*.rs`) ve `tests/python/test_import_adversarial.py`
-bozuk/eksik arşivlere karşı CLI üzerinden davranışı doğrular.
+Each adapter has its own unit tests (`crates/core/src/threemf/adapters/*.rs`)
+and `tests/python/test_import_adversarial.py` verifies CLI behaviour on
+corrupt/incomplete archives.

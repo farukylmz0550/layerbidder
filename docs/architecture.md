@@ -1,177 +1,179 @@
-# Mimari
+# Architecture
 
-LayerLedger, Rust workspace'i + GTK4/libadwaita arayüzüdür. Tamamen
-çevrimdışı çalışır; kişisel veriler kullanıcının kendi makinesinde kalır.
+LayerLedger is a Rust workspace with a GTK4/libadwaita interface. It runs
+fully offline: personal data stays on the user's own machine.
 
-## Bağımlılık kuralı
+## Dependency rule
 
 ```
 app ──► db ──► core ◄── report
 ```
 
-- `core` **GTK'den bağımsızdır**; hiçbir UI tipi içermez.
-- `app`, `db`, `report` ve `core`'u kullanabilir.
-- Döngüsel bağımlılık yoktur.
+- `core` is **independent of GTK**; it contains no UI types.
+- `app` may use `db`, `report` and `core`.
+- There are no circular dependencies.
 
-Bu sayede hesaplama, 3MF okuma ve formül mantığı GUI olmadan test
-edilebilir ve CLI (`--import`, `--calc`, …) aynı kodu kullanır.
+This keeps calculation, 3MF parsing and formula logic testable without
+the GUI, and the CLI (`--import`, `--calc`, …) uses the same code.
 
-## Crate'ler
+## Crates
 
-### `crates/core` (GTK'siz çekirdek)
+### `crates/core` (GTK-free core)
 
-| Modül | Sorumluluk |
+| Module | Responsibility |
 | --- | --- |
-| `model.rs` | Saf veri tipleri: `PrinterProfile`, `Filament`, `PrintFilamentUsage`, `PrintRecord`, `Quote`, `Batch`, `AppSettings`, `ThemePreference` |
-| `threemf/` | ZIP/OPC arşivinden slicer metadata'sı çıkarma; adapter'lar |
-| `formula/` | TOML formül sistemi: `parser` (doğrulama), `evaluator` (evalexpr), `schema` (değişken dokümantasyonu + gömülü varsayılanlar) |
-| `calc/` | Maliyet motoru (`engine`), teklif fiyatlandırma (`quote`) ve açıklamalı sonuç (`trace`) |
-| `backup.rs` | Sürümlü ZIP yedek/geri yükleme |
-| `error.rs` | `CoreError` — Türkçe, insan-okunur mesajlar |
+| `model.rs` | Plain data types: `PrinterProfile`, `Filament`, `PrintFilamentUsage`, `PrintRecord`, `Quote`, `Batch`, `AppSettings`, `ThemePreference` |
+| `threemf/` | Extract slicer metadata from ZIP/OPC archives; adapters |
+| `formula/` | TOML formula system: `parser` (validation), `evaluator` (evalexpr), `schema` (variable documentation + embedded defaults) |
+| `calc/` | Cost engine (`engine`), quote pricing (`quote`) and explained results (`trace`) |
+| `backup.rs` | Versioned ZIP backup/restore |
+| `error.rs` | `CoreError` — English, human-readable messages |
 
 ### `crates/db` (SQLite)
 
-`rusqlite` (bundled SQLite). `Store` bağlantıyı sahiplenir; yazma
-işlemleri `&mut self` alır ve transaction içinde çalışır.
+`rusqlite` (bundled SQLite). `Store` owns the connection; write operations
+take `&mut self` and run inside a transaction.
 
-- `migrations.rs` — numaralı, transaction içinde uygulanan, `schema_version`
-  tablosunda kaydedilen migration'lar (idempotent).
-- `store/printers.rs` — yazıcı CRUD.
+- `migrations.rs` — numbered migrations applied inside a transaction and
+  recorded in the `schema_version` table (idempotent).
+- `store/printers.rs` — printer CRUD.
 - `store/filaments.rs` — filament CRUD.
-- `store/prints.rs` — baskı kayıtları: kaydet, listele, getir, ara, sil.
-- `store/quotes.rs` — teklifler: kaydet, güncelle, listele, getir, sil.
-- `store.rs` — ayarlar (`settings` anahtar/değer) ve ortak yardımcılar.
+- `store/prints.rs` — print records: save, list, get, search, delete.
+- `store/quotes.rs` — quotes: save, update, list, get, delete.
+- `store.rs` — settings (`settings` key/value) and shared helpers.
 
-Veritabanı ayarları `~/.local/share/layer-ledger/layerledger.db`'dir
+The database lives at `~/.local/share/layer-ledger/layerledger.db`
 (WAL, `foreign_keys=ON`, `busy_timeout=5000`).
 
-Şema (özet):
+Schema (summary):
 
-- `printers` — ad (benzersiz), güç, alış fiyatı, ömür, amortisman oranı,
-  `other_params` (JSON).
-- `filaments` — ad (benzersiz), malzeme, kg fiyatı, makara gramajı,
-  yoğunluk, renk.
-- `prints` + `print_filaments` — baskı kaydı ve filament anlık görüntüleri.
-- `quotes` — baskıdan türetilen teklifler; iskonto ve fiyat anlık görüntüsü.
-- `batches` — toplu hesaplama için ayrılmış tablo (arayüzü henüz yok).
-- `settings` — anahtar/değer ayarlar.
+- `printers` — name (unique), power, purchase price, lifetime,
+  amortization rate, `other_params` (JSON).
+- `filaments` — name (unique), material, price per kg, spool grams,
+  density, color.
+- `prints` + `print_filaments` — print records and filament snapshots.
+- `quotes` — quotes derived from prints; discount and price snapshot.
+- `batches` — table reserved for batch calculation (no UI yet).
+- `settings` — key/value settings.
 
-Yabancı anahtarlar `ON DELETE SET NULL` / `CASCADE` ile tanımlıdır: yazıcı
-veya filament silinse bile geçmiş kayıtları kendi anlık görüntülerini
-korur.
+Foreign keys use `ON DELETE SET NULL` / `CASCADE`: deleting a printer or
+filament still leaves history records with their own snapshots.
 
 ### `crates/report`
 
-PDF ve XLSX dışa aktarma için ayrılmış crate. Bağımlılıklar (`printpdf`,
-`rust_xlsxwriter`) tanımlı, üretim kodu henüz iskelet aşamasındadır.
+Crate reserved for PDF and XLSX export. The dependencies (`printpdf`,
+`rust_xlsxwriter`) are declared, but the production code is still a
+skeleton.
 
 ### `app` (GTK4 + libadwaita)
 
-- `main.rs` — uygulama girişi; `AdwNavigationSplitView` (6'dan fazla eşit
-  görünüm için sidebar) ve `AdwToastOverlay`.
-- `state.rs` — paylaşılan `AppCtx`: veritabanı (`RefCell<Store>`), ayarlar,
-  aktif formül seti, kaynak/hatta bilgisi ve toast yardımcısı.
-- `cli.rs` — GTK başlatmayan komut satırı: `--import`,
+- `main.rs` — application entry point; `AdwNavigationSplitView`
+  (sidebar for more than 6 equal views) and `AdwToastOverlay`.
+- `state.rs` — shared `AppCtx`: database (`RefCell<Store>`), settings,
+  active formula set, source/error information and toast helper.
+- `cli.rs` — command line that never starts GTK: `--import`,
   `--validate-formulas`, `--db-check`, `--calc`.
-- `i18n.rs` — derlemeye gömülü TOML kataloglarıyla çok dilli arayüz
-  (ayrıntı: [i18n.md](i18n.md)).
-- `pages/` — her sidebar girdisi için bir dosya: `dashboard`, `import`,
+- `i18n.rs` — multilingual interface with TOML catalogs embedded at
+  compile time (details: [i18n.md](i18n.md)).
+- `pages/` — one file per sidebar entry: `dashboard`, `import`,
   `history`, `quotes`, `printers`, `filaments`, `settings`.
 
-## Veri akışları
+## Data flows
 
-### Baskı içe aktarma
+### Print import
 
-1. Kullanıcı `.3mf` seçer veya sürükler.
+1. The user picks or drops a `.3mf` file.
 2. `threemf::parse_file` → `ExtractedMetadata`.
-3. Önizleme dialogu ne bulunduğunu/neyin eksik olduğunu gösterir.
-4. Onayda: eşleşen yazıcı ve filamentler bulunur, `calc::calculate`
-   mevcut formül setiyle maliyeti hesaplar.
-5. `PrintRecord` (tam hesap anlık görüntüsüyle) veritabanına yazılır.
+3. The preview dialog shows what was found and what is missing.
+4. On confirmation: matching printer and filaments are looked up, and
+   `calc::calculate` computes the cost with the current formula set.
+5. A `PrintRecord` (with the full calculation snapshot) is written to
+   the database.
 
-### Teklif
+### Quote
 
-1. Teklifler sayfasında kayıtlı bir baskı seçilir.
-2. **Kâr oranı** ayarlardaki varsayılanla gelir ve bu teklif için
-   düzenlenebilir; **iskonto** (%) girilir. Başlık/müşteri isteğe bağlıdır.
-3. `calc::calculate_quote` baskının anlık görüntüsünü girdi kabul edip
-   `profit_rate` ve `discount_rate` ile `[formulas]` bölümünü yeniden
-   değerlendirir.
-4. Sonuç (`final_price` dahil) `Quote` olarak saklanır.
+1. A saved print is selected on the Quotes page.
+2. The **profit rate** starts from the settings default and can be
+   changed for this quote; a **discount** (%) is entered. Title and
+   customer are optional.
+3. `calc::calculate_quote` takes the print snapshot as input and
+   re-evaluates the `[formulas]` section with `profit_rate` and
+   `discount_rate`.
+4. The result (including `final_price`) is stored as a `Quote`.
 
-Kâr ve iskonto aritmetiği de TOML'dadır (`profit_amount`,
-`selling_price`, `discount_amount`, `final_price`); kodda sabit formül
-yoktur. Kayıtlı baskının anlık görüntüsü teklif yüzünden değişmez.
+The profit and discount math also lives in TOML (`profit_amount`,
+`selling_price`, `discount_amount`, `final_price`); no formula is
+hardcoded. The saved print snapshot is not modified by a quote.
 
-## Formül sistemi
+## Formula system
 
-Ayrıntı: [formulas.md](formulas.md). Kısaca:
+Details: [formulas.md](formulas.md). In short:
 
-- İki bölüm: `[per_filament]` (filament başına, çıktılar toplanır) ve
-  `[formulas]` (baskı başına bir kez).
-- Kullanıcı dosyası → yapılandırma varsayılanı → gömülü varsayılan sırası.
-- Kullanılmadan önce sözdizimi, bilinmeyen değişken ve döngü doğrulaması.
-- Yalnızca aritmetik; shell/kod çalıştırma yok.
+- Two sections: `[per_filament]` (per filament, outputs are summed) and
+  `[formulas]` (once per print).
+- Resolution order: user file → config default → embedded default.
+- Syntax, unknown-variable and cycle validation before use.
+- Arithmetic only; no shell or code execution.
 
-## 3MF okuma
+## Reading 3MF
 
-Ayrıntı: [threemf.md](threemf.md). Mesh çizilmez; yalnızca slicer
-metadata'sı okunur. Eksik veri `None` + Türkçe uyarıdır.
+Details: [threemf.md](threemf.md). No mesh rendering; only slicer
+metadata is read. Missing data becomes `None` plus an English warning.
 
-## Yedekleme
+## Backup
 
-`backup.rs` ZIP içinde şunları taşır:
+`backup.rs` carries the following inside a ZIP:
 
 - `manifest.json` — `version`, `created_at`, `files`
-- `layerledger.db` (+ varsa `-wal`)
-- `formulas.toml` (aktif formül dosyası varsa)
+- `layerledger.db` (+ `-wal` when present)
+- `formulas.toml` (when an active formula file exists)
 
-Geri yüklemede manifest önce doğrulanır, mevcut bağlantı kapatılır,
-eski `-wal`/`-shm` yan dosyaları temizlenir, sonra dosyalar değiştirilir.
-Daha yeni bir manifest sürümü reddedilir.
+On restore the manifest is validated first, the current connection is
+closed, stale `-wal`/`-shm` sidecars are removed, and only then are the
+files replaced. A newer manifest version is refused.
 
-## Hata yönetimi
+## Error handling
 
-- `core` hata mesajları İngilizcedir; arayüz metinleri seçilen dile
-  çevrilir. `db` ve `app` mesajları Türkçedir.
-- `CoreError`, `DbError`, `ReportError` `thiserror` ile tanımlıdır.
-- GUI'de basit geri bildirim toast; yıkıcı işlemler önce onay dialogu
-  (HIG: iptal solda, somut fiil etiketi).
-- CLI çıkış kodları: `0` başarı, `1` çalışma/IO hatası, `2` doğrulama
-  hatası, `101` panik (testler bunun asla olmamasını bekler).
+- `core` error messages are English; UI strings are translated into the
+  selected language. `db` and `app` messages are Turkish.
+- `CoreError`, `DbError` and `ReportError` are defined with `thiserror`.
+- In the GUI, simple feedback is a toast; destructive actions ask for
+  confirmation first (HIG: cancel on the left, concrete verb label).
+- CLI exit codes: `0` success, `1` runtime/IO error, `2` validation
+  error, `101` panic (tests expect this never to happen).
 
-## Test stratejisi
+## Test strategy
 
-1. **Rust birim testleri** (`cargo test --workspace`): hesap doğruluğu
-   bilinen sayılarla, 3MF adapter'ları sentetik fixture'larla, formül
-   doğrulaması, migration idempotentliği, yedek roundtrip'i.
+1. **Rust unit tests** (`cargo test --workspace`): calculation accuracy
+   with known numbers, 3MF adapters with synthetic fixtures, formula
+   validation, migration idempotency, backup roundtrip.
 2. **Python adversarial suite** (`python3 -m unittest discover -s
-   tests/python -v`): gerçek derlenmiş ikiliyi sandboxed `HOME` ile
-   çalıştırır; bozuk arşiv/XML/JSON/TOML, aşırı büyük değerler, rastgele
-   bayraklar ve ekran olmayan ortamları dener. Panik/askıda kalma
-   başarısızlıktır.
-3. GUI smoke testi: ekran varsa uygulama panik yapmadan başlamalıdır.
+   tests/python -v`): runs the real compiled binary with a sandboxed
+   `HOME`; tries corrupt archives/XML/JSON/TOML, extreme values, random
+   flags and headless environments. A panic or hang is a failure.
+3. GUI smoke test: if a display is available, the app must start
+   without panicking.
 
-## Tasarım kararları
+## Design decisions
 
-- **GTK'siz çekirdek** — hesap ve ayrıştırma masaüstünden bağımsız test
-  edilebilsin diye.
-- **Anlık görüntü (snapshot) semantiği** — geçmiş kayıtları, sonradan
-  değişen formül/profil ayarlarından etkilenmez; her kayıt kendi
-  hesaplamasını taşır.
-- **Formüller TOML'da** — kullanıcı hesap mantığını değiştirebilsin,
-  yeniden derleme gerekmesin.
-- **Shell yok** — formüller yalnızca sayısal ifadelerdir.
-- **Çevrimdışı ve yerel** — bulut, hesap, harici API yok.
-- **GNOME HIG** — `AdwNavigationSplitView`, boxed list'ler,
-  `AdwStatusPage`, toast/AlertDialog ayrımı, Adwaita tipografisi.
+- **GTK-free core** — so calculation and parsing can be tested without a
+  desktop.
+- **Snapshot semantics** — history records are unaffected by later
+  formula or profile changes; every record carries its own calculation.
+- **Formulas in TOML** — the user can change the calculation logic without
+  recompiling.
+- **No shell** — formulas are numeric expressions only.
+- **Offline and local** — no cloud, no account, no external API.
+- **GNOME HIG** — `AdwNavigationSplitView`, boxed lists, `AdwStatusPage`,
+  toast vs. `AlertDialog`, Adwaita typography.
 
-## Bilinen eksikler
+## Known gaps
 
-- `report` crate'i henüz PDF/XLSX üretmiyor.
-- `Batch` modeli ve `batches` tablosu arayüzde kullanılmıyor.
-- `PrinterProfile.other_params` alanı formül motoruna bağlanmadı.
-- Paylaşılan bir "gerçek zamanlı önizleme" yok; hesap içe aktarma/teklif
-  akışında yapılır.
-- Arayüz 6 dilde; CLI çıktısı ve `db` hata mesajları Türkçe, `core`
-  hata mesajları İngilizcedir ([i18n.md](i18n.md)).
+- The `report` crate does not produce PDF/XLSX yet.
+- The `Batch` model and `batches` table are not used by the UI.
+- `PrinterProfile.other_params` is not wired into the formula engine.
+- There is no shared "live preview"; calculation happens in the import
+  and quote flows.
+- The UI is available in 6 languages; CLI output and `db` error messages
+  are Turkish, `core` error messages are English
+  ([i18n.md](i18n.md)).
