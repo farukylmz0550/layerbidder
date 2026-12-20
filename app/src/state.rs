@@ -46,15 +46,20 @@ impl AppCtx {
     /// is reported through `formula_error`.
     pub fn open() -> Rc<Self> {
         let store = Store::open(&db_path()).expect("veritabanı açılamadı");
-        let settings = store
+        let mut settings = store
             .get_settings()
             .unwrap_or_else(|_| AppSettings::default());
+        // First run: follow the system language until the user picks one.
+        if store.get_setting("language").ok().flatten().is_none() {
+            settings.language = crate::i18n::system_locale().to_string();
+        }
+        crate::i18n::set_locale(&settings.language);
 
         let ctx = Rc::new(Self {
             store: RefCell::new(store),
             settings: RefCell::new(settings),
             formulas: RefCell::new(parse_formulas(default_formulas_toml()).expect("gömülü formüller")),
-            formula_source: RefCell::new("Gömülü varsayılan".into()),
+            formula_source: RefCell::new(crate::i18n::tr("Gömülü varsayılan")),
             formula_error: RefCell::new(None),
             toast_overlay: RefCell::new(None),
         });
@@ -88,7 +93,10 @@ impl AppCtx {
     pub fn persist(&self) {
         let settings = self.settings.borrow().clone();
         if let Err(e) = self.store.borrow_mut().save_settings(&settings) {
-            self.toast(&format!("Ayarlar kaydedilemedi: {e}"));
+            self.toast(&crate::i18n::trf(
+                "Ayarlar kaydedilemedi: {e}",
+                &[("e", &e.to_string())],
+            ));
         }
         self.apply_theme();
     }
@@ -136,7 +144,7 @@ impl AppCtx {
         // Nothing usable: fall back to the embedded defaults.
         *self.formulas.borrow_mut() =
             parse_formulas(default_formulas_toml()).expect("gömülü formüller");
-        *self.formula_source.borrow_mut() = "Gömülü varsayılan".into();
+        *self.formula_source.borrow_mut() = crate::i18n::tr("Gömülü varsayılan");
         *self.formula_error.borrow_mut() = last_error;
     }
 
@@ -145,8 +153,9 @@ impl AppCtx {
     pub fn restore_default_formulas(&self) -> Result<(), String> {
         let path = formula_file();
         if path.exists() {
-            std::fs::remove_file(&path)
-                .map_err(|e| format!("dosya silinemedi: {e}"))?;
+            std::fs::remove_file(&path).map_err(|e| {
+                crate::i18n::trf("dosya silinemedi: {e}", &[("e", &e.to_string())])
+            })?;
         }
         self.settings.borrow_mut().formula_path = None;
         self.persist();
@@ -186,10 +195,12 @@ impl AppCtx {
             out_path,
         )
         .map_err(|e| e.to_string())?;
-        Ok(format!(
-            "{} — {} bileşen yedeklendi",
-            out_path.display(),
-            manifest.files.len()
+        Ok(crate::i18n::trf(
+            "{path} — {count} bileşen yedeklendi",
+            &[
+                ("path", &out_path.display().to_string()),
+                ("count", &manifest.files.len().to_string()),
+            ],
         ))
     }
 
@@ -213,8 +224,14 @@ impl AppCtx {
             Ok(store) => *self.store.borrow_mut() = store,
             Err(e) => {
                 return Err(match restored {
-                    Ok(_) => format!("Veritabanı açılamadı: {e}"),
-                    Err(e2) => format!("{e2}; ayrıca veritabanı açılamadı: {e}"),
+                    Ok(_) => crate::i18n::trf(
+                        "Veritabanı açılamadı: {e}",
+                        &[("e", &e.to_string())],
+                    ),
+                    Err(e2) => crate::i18n::trf(
+                        "{first}; ayrıca veritabanı açılamadı: {second}",
+                        &[("first", &e2.to_string()), ("second", &e.to_string())],
+                    ),
                 });
             }
         }

@@ -10,6 +10,8 @@ use std::rc::Rc;
 use layerledger_core::model::PrintRecord;
 use libadwaita::prelude::*;
 
+use crate::i18n::{tr, trf};
+
 use super::{boxed_list, heading, scrolled_clamp, status_page, Ctx};
 
 const RECENT_SHOWN: usize = 5;
@@ -38,16 +40,17 @@ fn render(ctx: &Ctx, container: &gtk::Box) {
     let prints = match ctx.store.borrow().list_prints() {
         Ok(p) => p,
         Err(e) => {
-            ctx.toast(&format!("Kayıtlar okunamadı: {e}"));
+            ctx.toast(&trf("Kayıtlar okunamadı: {e}", &[("e", &e.to_string())]));
             Vec::new()
         }
     };
 
     if prints.is_empty() {
         container.append(&status_page(
-            "Henüz kayıt yok",
-            "İçe Aktar sayfasından bir .3mf dosyası seçtiğinizde \
-             özet ve son baskılar burada görünür.",
+            &tr("Henüz kayıt yok"),
+            &tr(
+                "İçe Aktar sayfasından bir .3mf dosyası seçtiğinizde özet ve son baskılar burada görünür.",
+            ),
             "view-grid-symbolic",
         ));
         return;
@@ -65,24 +68,30 @@ fn render(ctx: &Ctx, container: &gtk::Box) {
         .map(|r| r.duration_hours.unwrap_or(0.0))
         .sum();
 
-    container.append(&heading("Özet"));
+    container.append(&heading(&tr("Özet")));
     let summary = boxed_list();
     summary.append(&simple_row(
-        "Toplam baskı",
-        &format!("{} kayıt", prints.len()),
+        &tr("Toplam baskı"),
+        &trf(
+            "{count} kayıt",
+            &[("count", &prints.len().to_string())],
+        ),
     ));
     summary.append(&simple_row(
-        "Toplam maliyet",
+        &tr("Toplam maliyet"),
         &format!("{total_cost:.2} {currency}"),
     ));
     summary.append(&simple_row(
-        "Toplam baskı süresi",
-        &format!("{total_hours:.1} saat"),
+        &tr("Toplam baskı süresi"),
+        &trf(
+            "{hours} saat",
+            &[("hours", &format!("{total_hours:.1}"))],
+        ),
     ));
     container.append(&summary);
 
     // ---- Recent imports ----------------------------------------------
-    container.append(&heading("Son Baskılar"));
+    container.append(&heading(&tr("Son Baskılar")));
     let recent = boxed_list();
     for record in prints.iter().take(RECENT_SHOWN) {
         recent.append(&print_row(ctx, record));
@@ -102,17 +111,32 @@ fn print_row(ctx: &Ctx, record: &PrintRecord) -> libadwaita::ActionRow {
     let currency = ctx.settings.borrow().currency.clone();
     let total = record.calculation.get("total_cost").unwrap_or(0.0);
     let when = if record.created_at.is_empty() {
-        "yeni".to_string()
+        tr("yeni")
     } else {
         // SQLite timestamps: "2026-12-11 21:03:44" → show date + time.
         record.created_at.chars().take(16).collect()
     };
     let subtitle = match record.duration_hours {
-        Some(h) => format!("{when} · {h:.1} saat · {total:.2} {currency}"),
-        None => format!("{when} · {total:.2} {currency}"),
+        Some(h) => trf(
+            "{when} · {hours} saat · {total} {currency}",
+            &[
+                ("when", &when),
+                ("hours", &format!("{h:.1}")),
+                ("total", &format!("{total:.2}")),
+                ("currency", &currency),
+            ],
+        ),
+        None => trf(
+            "{when} · {total} {currency}",
+            &[
+                ("when", &when),
+                ("total", &format!("{total:.2}")),
+                ("currency", &currency),
+            ],
+        ),
     };
     libadwaita::ActionRow::builder()
-        .title(&record.title)
+        .title(record.title.as_str())
         .subtitle(subtitle)
         .activatable(false)
         .build()

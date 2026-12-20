@@ -73,6 +73,8 @@ PDF ve XLSX dışa aktarma için ayrılmış crate. Bağımlılıklar (`printpdf
   aktif formül seti, kaynak/hatta bilgisi ve toast yardımcısı.
 - `cli.rs` — GTK başlatmayan komut satırı: `--import`,
   `--validate-formulas`, `--db-check`, `--calc`.
+- `i18n.rs` — derlemeye gömülü TOML kataloglarıyla çok dilli arayüz
+  (ayrıntı: [i18n.md](i18n.md)).
 - `pages/` — her sidebar girdisi için bir dosya: `dashboard`, `import`,
   `history`, `quotes`, `printers`, `filaments`, `settings`.
 
@@ -170,3 +172,5 @@ Daha yeni bir manifest sürümü reddedilir.
 - `PrinterProfile.other_params` alanı formül motoruna bağlanmadı.
 - Paylaşılan bir "gerçek zamanlı önizleme" yok; hesap içe aktarma/teklif
   akışında yapılır.
+- Arayüz 6 dilde, ancak CLI çıktısı ve çekirdek hata mesajları Türkçedir
+  ([i18n.md](i18n.md)).

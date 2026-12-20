@@ -5,6 +5,7 @@
 //! a toast overlay for lightweight feedback.
 
 mod cli;
+mod i18n;
 mod pages;
 mod state;
 
@@ -13,6 +14,7 @@ use libadwaita::{
     ActionRow, Application, ApplicationWindow, HeaderBar, NavigationPage, NavigationSplitView,
     ToastOverlay, ToolbarView,
 };
+use i18n::tr;
 use state::AppCtx;
 
 const APP_ID: &str = "io.github.farukylm0550.LayerLedger";
@@ -56,15 +58,15 @@ fn build_window(app: &Application) {
 
     // ---- Content: header + page stack --------------------------------
     let stack = gtk::Stack::new();
-    stack.add_titled(&pages::dashboard::build(&ctx), Some("dashboard"), "Panel");
-    stack.add_titled(&pages::import::build(&ctx), Some("import"), "İçe Aktar");
-    stack.add_titled(&pages::history::build(&ctx), Some("history"), "Baskı Geçmişi");
-    stack.add_titled(&pages::quotes::build(&ctx), Some("quotes"), "Teklifler");
-    stack.add_titled(&pages::printers::build(&ctx), Some("printers"), "Yazıcılar");
-    stack.add_titled(&pages::filaments::build(&ctx), Some("filaments"), "Filamentler");
-    stack.add_titled(&pages::settings::build(&ctx), Some("settings"), "Ayarlar");
+    stack.add_titled(&pages::dashboard::build(&ctx), Some("dashboard"), &tr("Panel"));
+    stack.add_titled(&pages::import::build(&ctx), Some("import"), &tr("İçe Aktar"));
+    stack.add_titled(&pages::history::build(&ctx), Some("history"), &tr("Baskı Geçmişi"));
+    stack.add_titled(&pages::quotes::build(&ctx), Some("quotes"), &tr("Teklifler"));
+    stack.add_titled(&pages::printers::build(&ctx), Some("printers"), &tr("Yazıcılar"));
+    stack.add_titled(&pages::filaments::build(&ctx), Some("filaments"), &tr("Filamentler"));
+    stack.add_titled(&pages::settings::build(&ctx), Some("settings"), &tr("Ayarlar"));
 
-    let title_label = gtk::Label::new(Some("Panel"));
+    let title_label = gtk::Label::new(Some(&tr("Panel")));
     title_label.add_css_class("title");
 
     let header = HeaderBar::new();
@@ -86,7 +88,7 @@ fn build_window(app: &Application) {
 
     for (id, label, icon, _) in PAGES {
         let row = ActionRow::builder()
-            .title(*label)
+            .title(tr(label))
             .activatable(true)
             .build();
         let image = gtk::Image::from_icon_name(icon);
@@ -133,7 +135,7 @@ fn wire_navigation(sidebar_list: &gtk::ListBox, stack: &gtk::Stack, title_label:
         }
         stack.set_visible_child_name(&id);
         if let Some((_, _, _, title)) = PAGES.iter().find(|(slug, _, _, _)| *slug == id) {
-            title_label.set_text(title);
+            title_label.set_text(&tr(title));
         }
     });
 

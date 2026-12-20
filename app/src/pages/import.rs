@@ -15,6 +15,8 @@ use layerledger_core::threemf::{self, ExtractedMetadata};
 use libadwaita::prelude::*;
 use libadwaita::{AlertDialog, ResponseAppearance};
 
+use crate::i18n::{tr, trf};
+
 use super::Ctx;
 
 pub fn build(ctx: &Ctx) -> gtk::Widget {
@@ -34,17 +36,16 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     icon.set_halign(gtk::Align::Center);
     page.append(&icon);
 
-    let title = gtk::Label::new(Some("3MF Dosyası İçe Aktar"));
+    let title = gtk::Label::new(Some(&tr("3MF Dosyası İçe Aktar")));
     title.add_css_class("title-1");
     title.set_halign(gtk::Align::Center);
     page.append(&title);
 
     // One wide paragraph — spans the page, wraps only at the edge.
     let desc = gtk::Label::new(Some(
-        "Bir .3mf dosyasını bu alana sürükleyip bırakın ya da aşağıdaki düğmeyle \
-         seçin. Kesici programın yazdığı süre ve filament bilgileri otomatik \
-         okunur; önizlemede görüp onayladığınızda Baskı Geçmişi’ne kaydedilir \
-         ve Panel’de özet olarak görünür.",
+        &tr(
+            "Bir .3mf dosyasını bu alana sürükleyip bırakın ya da aşağıdaki düğmeyle seçin. Kesici programın yazdığı süre ve filament bilgileri otomatik okunur; önizlemede görüp onayladığınızda Baskı Geçmişi’ne kaydedilir ve Panel’de özet olarak görünür.",
+        ),
     ));
     desc.set_wrap(true);
     desc.set_halign(gtk::Align::Fill);
@@ -65,7 +66,7 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     inner.set_margin_start(32);
     inner.set_margin_end(32);
 
-    let hint = gtk::Label::new(Some("Dosyayı buraya sürükleyip bırakın"));
+    let hint = gtk::Label::new(Some(&tr("Dosyayı buraya sürükleyip bırakın")));
     hint.add_css_class("dim-label");
     inner.append(&hint);
 
@@ -74,10 +75,12 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     {
         let child = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         child.append(&gtk::Image::from_icon_name("document-open-symbolic"));
-        child.append(&gtk::Label::new(Some("Dosya Seç…")));
+        child.append(&gtk::Label::new(Some(&tr("Dosya Seç…"))));
         pick.set_child(Some(&child));
     }
-    pick.set_tooltip_text(Some("Bilgisayarınızdan bir .3mf dosyası seçin"));
+    pick.set_tooltip_text(Some(&tr(
+        "Bilgisayarınızdan bir .3mf dosyası seçin",
+    )));
     {
         let ctx = Rc::clone(ctx);
         let page_for_cb = page.clone();
@@ -112,14 +115,14 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
 /// Open the native file chooser filtered to `.3mf` files.
 fn pick_file(ctx: &Ctx, page: &gtk::Box) {
     let dialog = gtk::FileDialog::new();
-    dialog.set_title("3MF dosyası seç");
+    dialog.set_title(&tr("3MF dosyası seç"));
 
     let filter = gtk::FileFilter::new();
-    filter.set_name(Some("3MF dosyaları"));
+    filter.set_name(Some(&tr("3MF dosyaları")));
     filter.add_pattern("*.3mf");
     filter.add_pattern("*.3MF");
     let any = gtk::FileFilter::new();
-    any.set_name(Some("Tüm dosyalar"));
+    any.set_name(Some(&tr("Tüm dosyalar")));
     any.add_pattern("*");
     let filters = gio::ListStore::new::<gtk::FileFilter>();
     filters.append(&filter);
@@ -137,10 +140,10 @@ fn pick_file(ctx: &Ctx, page: &gtk::Box) {
             if let Some(path) = file.path() {
                 show_preview(&ctx, &page_for_cb, path);
             } else {
-                ctx.toast("Dosya yolu alınamadı");
+                ctx.toast(&tr("Dosya yolu alınamadı"));
             }
         }
-        Err(e) => ctx.toast(&format!("Dosya açılamadı: {e}")),
+        Err(e) => ctx.toast(&trf("Dosya açılamadı: {e}", &[("e", &e.to_string())])),
     };
     match parent {
         Some(win) => dialog.open(Some(&win), None::<&gio::Cancellable>, callback),
@@ -153,7 +156,7 @@ fn show_preview(ctx: &Ctx, page: &gtk::Box, path: PathBuf) {
     let meta = match threemf::parse_file(&path) {
         Ok(m) => m,
         Err(e) => {
-            ctx.toast(&format!("3MF okunamadı: {e}"));
+            ctx.toast(&trf("3MF okunamadı: {e}", &[("e", &e.to_string())]));
             return;
         }
     };
@@ -161,15 +164,15 @@ fn show_preview(ctx: &Ctx, page: &gtk::Box, path: PathBuf) {
     let heading = path
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "3MF dosyası".to_string());
+        .unwrap_or_else(|| tr("3MF dosyası"));
 
     let dialog = AlertDialog::builder()
         .heading(heading)
         .body(preview_body(&meta))
         .build();
 
-    dialog.add_response("cancel", "Vazgeç");
-    dialog.add_response("import", "İçe Aktar");
+    dialog.add_response("cancel", &tr("Vazgeç"));
+    dialog.add_response("import", &tr("İçe Aktar"));
     dialog.set_response_appearance("import", ResponseAppearance::Suggested);
     dialog.set_default_response(Some("import"));
     dialog.set_close_response("cancel");
@@ -183,27 +186,36 @@ fn show_preview(ctx: &Ctx, page: &gtk::Box, path: PathBuf) {
     dialog.present(Some(page));
 }
 
-/// Human-readable summary of the extracted metadata (Turkish, HIG body).
+/// Human-readable summary of the extracted metadata (HIG body).
 fn preview_body(meta: &ExtractedMetadata) -> String {
     let mut lines = Vec::new();
 
-    lines.push(format!(
-        "Kesici: {}",
-        meta.slicer.as_deref().unwrap_or("bilinmiyor")
+    lines.push(trf(
+        "Kesici: {slicer}",
+        &[(
+            "slicer",
+            meta.slicer.as_deref().unwrap_or(&tr("bilinmiyor")),
+        )],
     ));
     if let Some(printer) = &meta.printer {
-        lines.push(format!("Yazıcı: {printer}"));
+        lines.push(trf("Yazıcı: {printer}", &[("printer", printer)]));
     }
     match meta.duration_hours {
-        Some(h) => lines.push(format!("Tahmini süre: {h:.1} saat")),
-        None => lines.push("Süre: dosyada yok (0 saat)".to_string()),
+        Some(h) => lines.push(trf(
+            "Tahmini süre: {hours} saat",
+            &[("hours", &format!("{h:.1}"))],
+        )),
+        None => lines.push(tr("Süre: dosyada yok (0 saat)")),
     }
     if !meta.sources.is_empty() {
-        lines.push(format!("Okunan dosyalar: {}", meta.sources.join(", ")));
+        lines.push(trf(
+            "Okunan dosyalar: {sources}",
+            &[("sources", &meta.sources.join(", "))],
+        ));
     }
 
     if meta.filaments.is_empty() {
-        lines.push("Filament: dosyada tespit edilmedi".to_string());
+        lines.push(tr("Filament: dosyada tespit edilmedi"));
     } else {
         let mut parts = Vec::new();
         for f in &meta.filaments {
@@ -211,18 +223,27 @@ fn preview_body(meta: &ExtractedMetadata) -> String {
                 .material
                 .clone()
                 .or_else(|| f.color.clone())
-                .unwrap_or_else(|| format!("Slot {}", f.slot));
+                .unwrap_or_else(|| trf("Slot {slot}", &[("slot", &f.slot.to_string())]));
             let weight = f.weight_g.unwrap_or(0.0);
-            let mut usage = format!("{name}: {weight:.1} g");
+            let mut usage = trf(
+                "{name}: {weight} g",
+                &[("name", &name), ("weight", &format!("{weight:.1}"))],
+            );
             if let Some(length) = f.length_m {
-                usage.push_str(&format!(" ({length:.1} m)"));
+                usage.push_str(&trf(
+                    " ({length} m)",
+                    &[("length", &format!("{length:.1}"))],
+                ));
             }
             if let Some(purge) = f.purge_waste_g {
-                usage.push_str(&format!(" (+{purge:.1} g fire)"));
+                usage.push_str(&trf(
+                    " (+{purge} g fire)",
+                    &[("purge", &format!("{purge:.1}"))],
+                ));
             }
             parts.push(usage);
         }
-        lines.push(format!("Filament: {}", parts.join(", ")));
+        lines.push(trf("Filament: {parts}", &[("parts", &parts.join(", "))]));
     }
 
     if !meta.warnings.is_empty() {
@@ -238,14 +259,14 @@ fn save_print(ctx: &Ctx, path: &std::path::Path, meta: &ExtractedMetadata) {
     let printers = match ctx.store.borrow().list_printers() {
         Ok(p) => p,
         Err(e) => {
-            ctx.toast(&format!("Yazıcılar okunamadı: {e}"));
+            ctx.toast(&trf("Yazıcılar okunamadı: {e}", &[("e", &e.to_string())]));
             return;
         }
     };
     let printer = match pick_printer(&printers, meta.printer.as_deref()) {
         Some(p) => p,
         None => {
-            ctx.toast("Önce “Yazıcılar” sayfasından bir yazıcı ekleyin");
+            ctx.toast(&tr("Önce “Yazıcılar” sayfasından bir yazıcı ekleyin"));
             return;
         }
     };
@@ -261,7 +282,7 @@ fn save_print(ctx: &Ctx, path: &std::path::Path, meta: &ExtractedMetadata) {
                 .material
                 .clone()
                 .or_else(|| f.color.clone())
-                .unwrap_or_else(|| format!("Slot {}", f.slot));
+                .unwrap_or_else(|| trf("Slot {slot}", &[("slot", &f.slot.to_string())]));
             let matched = known
                 .iter()
                 .find(|k| k.name.eq_ignore_ascii_case(&name))
@@ -280,7 +301,7 @@ fn save_print(ctx: &Ctx, path: &std::path::Path, meta: &ExtractedMetadata) {
     if usages.is_empty() {
         usages.push(PrintFilamentUsage {
             filament_id: None,
-            filament_name: "Bilinmiyor".to_string(),
+            filament_name: tr("Bilinmiyor"),
             weight_g: 0.0,
             purge_waste_g: 0.0,
             price_per_kg: 0.0,
@@ -299,7 +320,7 @@ fn save_print(ctx: &Ctx, path: &std::path::Path, meta: &ExtractedMetadata) {
     let calculation = match calc::calculate(&input, &ctx.formulas.borrow()) {
         Ok(r) => r,
         Err(e) => {
-            ctx.toast(&format!("Hesaplama hatası: {e}"));
+            ctx.toast(&trf("Hesaplama hatası: {e}", &[("e", &e.to_string())]));
             return;
         }
     };
@@ -307,7 +328,7 @@ fn save_print(ctx: &Ctx, path: &std::path::Path, meta: &ExtractedMetadata) {
     let title = path
         .file_stem()
         .map(|s| s.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "İçe aktarılan baskı".to_string());
+        .unwrap_or_else(|| tr("İçe aktarılan baskı"));
 
     let record = PrintRecord {
         id: None,
@@ -329,11 +350,15 @@ fn save_print(ctx: &Ctx, path: &std::path::Path, meta: &ExtractedMetadata) {
         Ok(_) => {
             let total = record.calculation.get("total_cost").unwrap_or(0.0);
             let currency = ctx.settings.borrow().currency.clone();
-            ctx.toast(&format!(
-                "İçe aktarıldı — toplam maliyet {total:.2} {currency}"
+            ctx.toast(&trf(
+                "İçe aktarıldı — toplam maliyet {total} {currency}",
+                &[
+                    ("total", &format!("{total:.2}")),
+                    ("currency", &currency),
+                ],
             ));
         }
-        Err(e) => ctx.toast(&format!("Kaydedilemedi: {e}")),
+        Err(e) => ctx.toast(&trf("Kaydedilemedi: {e}", &[("e", &e.to_string())])),
     }
 }
 

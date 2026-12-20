@@ -1,6 +1,6 @@
-//! Settings: currency, electricity price, theme and formula file
-//! management. Every change persists immediately (SQLite) — the user's
-//! choices stay across restarts.
+//! Settings: language, currency, electricity price, theme and formula
+//! file management. Every change persists immediately (SQLite) — the
+//! user's choices stay across restarts.
 
 use std::rc::Rc;
 
@@ -11,6 +11,8 @@ use libadwaita::{
     ActionRow, AlertDialog, Banner, ComboRow, EntryRow, PreferencesGroup, ResponseAppearance,
     SpinRow,
 };
+
+use crate::i18n::{self, tr, trf};
 
 use super::{scrolled_clamp, Ctx};
 
@@ -31,8 +33,11 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     // Broken formula file → warn at the top (defaults are active).
     if let Some(err) = ctx.formula_error.borrow().clone() {
         let banner = Banner::builder()
-            .title(format!("Formül dosyası okunamadı, varsayılanlar kullanılıyor — {err}"))
-            .button_label("Kapat")
+            .title(trf(
+                "Formül dosyası okunamadı, varsayılanlar kullanılıyor — {err}",
+                &[("err", &err)],
+            ))
+            .button_label(tr("Kapat"))
             .build();
         let banner_weak = banner.downgrade();
         banner.connect_button_clicked(move |_| {
@@ -45,9 +50,38 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
 
     // ---- General -----------------------------------------------------
     let general = PreferencesGroup::builder()
-        .title("Genel")
-        .description("Para birimi, elektrik fiyatı, fire ve kâr oranı tüm hesaplarda kullanılır.")
+        .title(tr("Genel"))
+        .description(tr(
+            "Dil, para birimi, elektrik fiyatı, fire ve kâr oranı tüm hesaplarda kullanılır.",
+        ))
         .build();
+
+    // Language: applies on the next start (the UI is built once).
+    let current_language = ctx.settings.borrow().language.clone();
+    let language_names: Vec<&str> = i18n::LANGUAGES.iter().map(|l| l.name).collect();
+    let language = ComboRow::builder()
+        .title(tr("Dil"))
+        .subtitle(tr("Arayüz dili; değişiklik yeniden başlatınca uygulanır"))
+        .model(&StringList::new(&language_names))
+        .selected(
+            i18n::LANGUAGES
+                .iter()
+                .position(|l| l.code == current_language)
+                .unwrap_or(0) as u32,
+        )
+        .build();
+    {
+        let ctx = Rc::clone(ctx);
+        language.connect_selected_notify(move |row| {
+            let idx = row.selected() as usize;
+            if let Some(lang) = i18n::LANGUAGES.get(idx) {
+                ctx.settings.borrow_mut().language = lang.code.to_string();
+                ctx.persist();
+                ctx.toast(&tr("Dil değişikliği yeniden başlatınca uygulanır"));
+            }
+        });
+    }
+    general.add(&language);
 
     // Currency: a fixed list, never free text (user request).
     let current = ctx.settings.borrow().currency.clone();
@@ -56,8 +90,8 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
         .position(|c| *c == current)
         .unwrap_or(0) as u32;
     let currency = ComboRow::builder()
-        .title("Para birimi")
-        .subtitle("Tüm maliyetler bu birimle gösterilir")
+        .title(tr("Para birimi"))
+        .subtitle(tr("Tüm maliyetler bu birimle gösterilir"))
         .model(&StringList::new(CURRENCIES))
         .selected(selected)
         .build();
@@ -74,8 +108,8 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     general.add(&currency);
 
     let electricity = SpinRow::builder()
-        .title("Elektrik fiyatı")
-        .subtitle("kWh başına — tüm baskı hesaplarında kullanılır")
+        .title(tr("Elektrik fiyatı"))
+        .subtitle(tr("kWh başına — tüm baskı hesaplarında kullanılır"))
         .adjustment(&gtk::Adjustment::new(
             ctx.settings.borrow().electricity_price,
             0.0,
@@ -97,8 +131,8 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     general.add(&electricity);
 
     let waste = SpinRow::builder()
-        .title("Fire oranı")
-        .subtitle("Malzeme maliyetine eklenecek fire payı (%)")
+        .title(tr("Fire oranı"))
+        .subtitle(tr("Malzeme maliyetine eklenecek fire payı (%)"))
         .adjustment(&gtk::Adjustment::new(
             ctx.settings.borrow().waste_rate,
             0.0,
@@ -120,8 +154,8 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     general.add(&waste);
 
     let profit = SpinRow::builder()
-        .title("Kâr oranı")
-        .subtitle("Toplam maliyetin üzerine eklenecek kâr (%)")
+        .title(tr("Kâr oranı"))
+        .subtitle(tr("Toplam maliyetin üzerine eklenecek kâr (%)"))
         .adjustment(&gtk::Adjustment::new(
             ctx.settings.borrow().profit_rate,
             0.0,
@@ -142,10 +176,12 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     }
     general.add(&profit);
 
+    let theme_options = [tr("Açık"), tr("Koyu"), tr("Sistemi izle")];
+    let theme_refs: Vec<&str> = theme_options.iter().map(String::as_str).collect();
     let theme = ComboRow::builder()
-        .title("Tema")
-        .subtitle("Sistemi izle seçiliyken masaüstünüzün ayarını takip eder")
-        .model(&StringList::new(&["Açık", "Koyu", "Sistemi izle"]))
+        .title(tr("Tema"))
+        .subtitle(tr("Sistemi izle seçiliyken masaüstünüzün ayarını takip eder"))
+        .model(&StringList::new(&theme_refs))
         .selected(match ctx.settings.borrow().theme {
             ThemePreference::Light => 0,
             ThemePreference::Dark => 1,
@@ -169,21 +205,23 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
 
     // ---- Company info (edited once, persisted forever) ----------------
     let company = PreferencesGroup::builder()
-        .title("Şirket Bilgileri")
-        .description("Raporlarda ve yazdırılan belgelerde gösterilir; bir kez girilir, kalıcı olarak saklanır.")
+        .title(tr("Şirket Bilgileri"))
+        .description(tr(
+            "Raporlarda ve yazdırılan belgelerde gösterilir; bir kez girilir, kalıcı olarak saklanır.",
+        ))
         .build();
 
-    let company_fields: [(&str, &str, u8); 5] = [
-        ("Şirket adı", "Örn. Ahşap Atölye", 0),
-        ("Adres", "Mahalle, cadde, no, ilçe/il", 1),
-        ("Vergi dairesi / no", "Örn. Kadıköy / 1234567890", 2),
-        ("Telefon", "Örn. 0555 555 55 55", 3),
-        ("E-posta", "Örn. info@ornek.com", 4),
+    let company_fields: [(&str, u8); 5] = [
+        ("Şirket adı", 0),
+        ("Adres", 1),
+        ("Vergi dairesi / no", 2),
+        ("Telefon", 3),
+        ("E-posta", 4),
     ];
 
-    for (title, _placeholder, field) in company_fields {
+    for (title, field) in company_fields {
         let row = EntryRow::builder()
-            .title(title)
+            .title(tr(title))
             .text(ctx.settings.borrow().company_field(field))
             .build();
         {
@@ -199,18 +237,20 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
 
     // ---- Formulas ----------------------------------------------------
     let formulas = PreferencesGroup::builder()
-        .title("Formüller")
-        .description("Hesaplama mantığı TOML dosyasından yönetilir; değiştirince yeniden derlenmez.")
+        .title(tr("Formüller"))
+        .description(tr(
+            "Hesaplama mantığı TOML dosyasından yönetilir; değiştirince yeniden derlenmez.",
+        ))
         .build();
 
     let source = ActionRow::builder()
-        .title("Aktif formül dosyası")
+        .title(tr("Aktif formül dosyası"))
         .subtitle(ctx.formula_source.borrow().as_str())
         .activatable(false)
         .build();
     let reload = Button::from_icon_name("view-refresh-symbolic");
     reload.add_css_class("flat");
-    reload.set_tooltip_text(Some("Formülleri yeniden yükle"));
+    reload.set_tooltip_text(Some(&tr("Formülleri yeniden yükle")));
     reload.set_valign(gtk::Align::Center);
     {
         let ctx = Rc::clone(ctx);
@@ -219,8 +259,8 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
             ctx.reload_formulas();
             source.set_subtitle(ctx.formula_source.borrow().as_str());
             match ctx.formula_error.borrow().as_ref() {
-                Some(e) => ctx.toast(&format!("Formül hatası: {e}")),
-                None => ctx.toast("Formüller yüklendi"),
+                Some(e) => ctx.toast(&trf("Formül hatası: {e}", &[("e", e)])),
+                None => ctx.toast(&tr("Formüller yüklendi")),
             }
         });
     }
@@ -230,13 +270,13 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     // Pick an external formula TOML (persisted in settings.formula_path;
     // reload chain: chosen file → config default → embedded).
     let pick_row = ActionRow::builder()
-        .title("Formül dosyası seç")
-        .subtitle("Harici bir .toml dosyasını aktif formül kaynağı yap")
+        .title(tr("Formül dosyası seç"))
+        .subtitle(tr("Harici bir .toml dosyasını aktif formül kaynağı yap"))
         .activatable(true)
         .build();
     let pick_btn = Button::from_icon_name("document-open-symbolic");
     pick_btn.add_css_class("flat");
-    pick_btn.set_tooltip_text(Some("Dosya seç"));
+    pick_btn.set_tooltip_text(Some(&tr("Dosya seç")));
     pick_btn.set_valign(gtk::Align::Center);
     {
         let ctx = Rc::clone(ctx);
@@ -248,13 +288,13 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     formulas.add(&pick_row);
 
     let restore = ActionRow::builder()
-        .title("Varsayılan formüllere dön")
-        .subtitle("Özel formül dosyanız kaldırılır")
+        .title(tr("Varsayılan formüllere dön"))
+        .subtitle(tr("Özel formül dosyanız kaldırılır"))
         .activatable(true)
         .build();
     let undo = Button::from_icon_name("edit-undo-symbolic");
     undo.add_css_class("flat");
-    undo.set_tooltip_text(Some("Geri yükle"));
+    undo.set_tooltip_text(Some(&tr("Geri yükle")));
     undo.set_valign(gtk::Align::Center);
     {
         let ctx = Rc::clone(ctx);
@@ -267,19 +307,20 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
 
     // ---- Backup -------------------------------------------------------
     let backup_group = PreferencesGroup::builder()
-        .title("Yedekleme")
-        .description("Yedek ZIP’i veritabanını, aktif formül dosyasını ve \
-                      içindeki ayarları (sürüm manifest’iyle birlikte) kapsar.")
+        .title(tr("Yedekleme"))
+        .description(tr(
+            "Yedek ZIP’i veritabanını, aktif formül dosyasını ve içindeki ayarları (sürüm manifest’iyle birlikte) kapsar.",
+        ))
         .build();
 
     let backup_row = ActionRow::builder()
-        .title("Yedek oluştur")
-        .subtitle("Veritabanı + formüller + ayarlar ZIP dosyasına yazılır")
+        .title(tr("Yedek oluştur"))
+        .subtitle(tr("Veritabanı + formüller + ayarlar ZIP dosyasına yazılır"))
         .activatable(true)
         .build();
     let backup_btn = Button::from_icon_name("document-save-symbolic");
     backup_btn.add_css_class("flat");
-    backup_btn.set_tooltip_text(Some("Yedek oluştur"));
+    backup_btn.set_tooltip_text(Some(&tr("Yedek oluştur")));
     backup_btn.set_valign(gtk::Align::Center);
     {
         let ctx = Rc::clone(ctx);
@@ -290,13 +331,13 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     backup_group.add(&backup_row);
 
     let restore_row = ActionRow::builder()
-        .title("Yedekten geri yükle")
-        .subtitle("Mevcut veriler yedektekiyle değiştirilir — önce onay alınır")
+        .title(tr("Yedekten geri yükle"))
+        .subtitle(tr("Mevcut veriler yedektekiyle değiştirilir — önce onay alınır"))
         .activatable(true)
         .build();
     let restore_btn = Button::from_icon_name("document-open-symbolic");
     restore_btn.add_css_class("flat");
-    restore_btn.set_tooltip_text(Some("Yedekten geri yükle"));
+    restore_btn.set_tooltip_text(Some(&tr("Yedekten geri yükle")));
     restore_btn.set_valign(gtk::Align::Center);
     {
         let ctx = Rc::clone(ctx);
@@ -315,14 +356,14 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
 /// Choose an external formula TOML → persist as override → reload.
 fn pick_formula_file(ctx: &Ctx, page: &gtk::Box, source_row: &ActionRow) {
     let dialog = gtk::FileDialog::new();
-    dialog.set_title("Formül dosyası seç");
+    dialog.set_title(&tr("Formül dosyası seç"));
 
     let filter = gtk::FileFilter::new();
-    filter.set_name(Some("TOML dosyaları"));
+    filter.set_name(Some(&tr("TOML dosyaları")));
     filter.add_pattern("*.toml");
     filter.add_pattern("*.TOML");
     let any = gtk::FileFilter::new();
-    any.set_name(Some("Tüm dosyalar"));
+    any.set_name(Some(&tr("Tüm dosyalar")));
     any.add_pattern("*");
     let filters = gtk::gio::ListStore::new::<gtk::FileFilter>();
     filters.append(&filter);
@@ -339,12 +380,12 @@ fn pick_formula_file(ctx: &Ctx, page: &gtk::Box, source_row: &ActionRow) {
         let file = match result {
             Ok(f) => f,
             Err(e) => {
-                ctx.toast(&format!("Dosya açılamadı: {e}"));
+                ctx.toast(&trf("Dosya açılamadı: {e}", &[("e", &e.to_string())]));
                 return;
             }
         };
         let Some(path) = file.path() else {
-            ctx.toast("Dosya yolu alınamadı");
+            ctx.toast(&tr("Dosya yolu alınamadı"));
             return;
         };
         ctx.settings.borrow_mut().formula_path =
@@ -353,8 +394,8 @@ fn pick_formula_file(ctx: &Ctx, page: &gtk::Box, source_row: &ActionRow) {
         ctx.reload_formulas();
         source_row.set_subtitle(ctx.formula_source.borrow().as_str());
         match ctx.formula_error.borrow().as_ref() {
-            Some(e) => ctx.toast(&format!("Formül hatası: {e}")),
-            None => ctx.toast("Formül dosyası etkinleştirildi"),
+            Some(e) => ctx.toast(&trf("Formül hatası: {e}", &[("e", e)])),
+            None => ctx.toast(&tr("Formül dosyası etkinleştirildi")),
         }
     };
     match parent {
@@ -366,11 +407,11 @@ fn pick_formula_file(ctx: &Ctx, page: &gtk::Box, source_row: &ActionRow) {
 /// Save-dialog → create a backup ZIP at the chosen location.
 fn create_backup_dialog(ctx: &Ctx, page: &gtk::Box) {
     let dialog = gtk::FileDialog::new();
-    dialog.set_title("Yedek oluştur");
+    dialog.set_title(&tr("Yedek oluştur"));
     dialog.set_initial_name(Some("layerledger-yedek.zip"));
 
     let filter = gtk::FileFilter::new();
-    filter.set_name(Some("ZIP arşivi"));
+    filter.set_name(Some(&tr("ZIP arşivi")));
     filter.add_pattern("*.zip");
     filter.add_pattern("*.ZIP");
     let filters = gtk::gio::ListStore::new::<gtk::FileFilter>();
@@ -386,17 +427,20 @@ fn create_backup_dialog(ctx: &Ctx, page: &gtk::Box) {
         let file = match result {
             Ok(f) => f,
             Err(e) => {
-                ctx.toast(&format!("İptal edildi veya açılamadı: {e}"));
+                ctx.toast(&trf(
+                    "İptal edildi veya açılamadı: {e}",
+                    &[("e", &e.to_string())],
+                ));
                 return;
             }
         };
         let Some(path) = file.path() else {
-            ctx.toast("Dosya yolu alınamadı");
+            ctx.toast(&tr("Dosya yolu alınamadı"));
             return;
         };
         match ctx.create_backup(&path) {
             Ok(msg) => ctx.toast(&msg),
-            Err(e) => ctx.toast(&format!("Yedek oluşturulamadı: {e}")),
+            Err(e) => ctx.toast(&trf("Yedek oluşturulamadı: {e}", &[("e", &e)])),
         }
     };
     match parent {
@@ -408,14 +452,14 @@ fn create_backup_dialog(ctx: &Ctx, page: &gtk::Box) {
 /// Open-dialog → confirm (destructive) → restore over current data.
 fn restore_backup_dialog(ctx: &Ctx, page: &gtk::Box, source_row: &ActionRow) {
     let dialog = gtk::FileDialog::new();
-    dialog.set_title("Yedekten geri yükle");
+    dialog.set_title(&tr("Yedekten geri yükle"));
 
     let filter = gtk::FileFilter::new();
-    filter.set_name(Some("ZIP arşivi"));
+    filter.set_name(Some(&tr("ZIP arşivi")));
     filter.add_pattern("*.zip");
     filter.add_pattern("*.ZIP");
     let any = gtk::FileFilter::new();
-    any.set_name(Some("Tüm dosyalar"));
+    any.set_name(Some(&tr("Tüm dosyalar")));
     any.add_pattern("*");
     let filters = gtk::gio::ListStore::new::<gtk::FileFilter>();
     filters.append(&filter);
@@ -433,12 +477,12 @@ fn restore_backup_dialog(ctx: &Ctx, page: &gtk::Box, source_row: &ActionRow) {
         let file = match result {
             Ok(f) => f,
             Err(e) => {
-                ctx.toast(&format!("Dosya açılamadı: {e}"));
+                ctx.toast(&trf("Dosya açılamadı: {e}", &[("e", &e.to_string())]));
                 return;
             }
         };
         let Some(path) = file.path() else {
-            ctx.toast("Dosya yolu alınamadı");
+            ctx.toast(&tr("Dosya yolu alınamadı"));
             return;
         };
         confirm_restore_backup(&ctx, &page_for_cb, &source_for_cb, path);
@@ -457,13 +501,14 @@ fn confirm_restore_backup(
     zip_path: std::path::PathBuf,
 ) {
     let dialog = AlertDialog::builder()
-        .heading("Yedek geri yüklensin mi?")
-        .body("Mevcut veritabanı ve formül dosyası yedektekiyle değiştirilir. \
-               Bu işlem geri alınamaz.")
+        .heading(tr("Yedek geri yüklensin mi?"))
+        .body(tr(
+            "Mevcut veritabanı ve formül dosyası yedektekiyle değiştirilir. Bu işlem geri alınamaz.",
+        ))
         .build();
 
-    dialog.add_response("cancel", "Vazgeç");
-    dialog.add_response("restore", "Geri Yükle");
+    dialog.add_response("cancel", &tr("Vazgeç"));
+    dialog.add_response("restore", &tr("Geri Yükle"));
     dialog.set_response_appearance("restore", ResponseAppearance::Destructive);
     dialog.set_default_response(Some("cancel"));
     dialog.set_close_response("cancel");
@@ -477,23 +522,25 @@ fn confirm_restore_backup(
         match ctx.restore_backup(&zip_path) {
             Ok(()) => {
                 source_for_cb.set_subtitle(ctx.formula_source.borrow().as_str());
-                ctx.toast("Yedek geri yüklendi");
+                ctx.toast(&tr("Yedek geri yüklendi"));
             }
-            Err(e) => ctx.toast(&format!("Geri yüklenemedi: {e}")),
+            Err(e) => ctx.toast(&trf("Geri yüklenemedi: {e}", &[("e", &e)])),
         }
     });
     dialog.present(Some(page));
 }
 
 /// Restoring defaults replaces the custom file → confirm first (HIG).
-fn confirm_restore(ctx: &Ctx, restore_row: &ActionRow) {    let dialog = AlertDialog::builder()
-        .heading("Varsayılan formüllere dönülsün mü?")
-        .body("Özel formül dosyanız silinir ve uygulama varsayılan \
-               hesaplama mantığına geri döner.")
+fn confirm_restore(ctx: &Ctx, restore_row: &ActionRow) {
+    let dialog = AlertDialog::builder()
+        .heading(tr("Varsayılan formüllere dönülsün mü?"))
+        .body(tr(
+            "Özel formül dosyanız silinir ve uygulama varsayılan hesaplama mantığına geri döner.",
+        ))
         .build();
 
-    dialog.add_response("cancel", "Vazgeç");
-    dialog.add_response("restore", "Geri Yükle");
+    dialog.add_response("cancel", &tr("Vazgeç"));
+    dialog.add_response("restore", &tr("Geri Yükle"));
     dialog.set_response_appearance("restore", ResponseAppearance::Suggested);
     dialog.set_default_response(Some("cancel"));
     dialog.set_close_response("cancel");
@@ -507,9 +554,9 @@ fn confirm_restore(ctx: &Ctx, restore_row: &ActionRow) {    let dialog = AlertDi
         match ctx.restore_default_formulas() {
             Ok(()) => {
                 restore_row_for_cb.set_subtitle(ctx.formula_source.borrow().as_str());
-                ctx.toast("Varsayılan formüller geri yüklendi");
+                ctx.toast(&tr("Varsayılan formüller geri yüklendi"));
             }
-            Err(e) => ctx.toast(&format!("Geri yüklenemedi: {e}")),
+            Err(e) => ctx.toast(&trf("Geri yüklenemedi: {e}", &[("e", &e)])),
         }
     });
 

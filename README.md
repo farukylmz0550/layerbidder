@@ -10,6 +10,8 @@ and analyze print costs. It works fully offline.
 
 ## Features
 
+- **Multilingual UI** — Turkish, English, Spanish, German, French and Russian
+  interface, switchable from Settings.
 - **3MF analyzer** — import `.3mf` files and extract filament usage, print
   duration, printer and slicer metadata (multi-filament aware, graceful when
   metadata is missing).
@@ -77,7 +79,8 @@ Requirements: Rust (stable), `gtk4-devel`, `libadwaita-devel`, `libzip-devel`,
 - Formulas: `~/.config/layer-ledger/formulas.toml` (defaults are embedded and
   can be restored from the app)
 - See `docs/formulas.md` for every variable, formula and operator,
-  `docs/threemf.md` for the 3MF extraction pipeline and
+  `docs/threemf.md` for the 3MF extraction pipeline,
+  `docs/i18n.md` for the language catalogs and
   `docs/architecture.md` for the crate layout, database schema and design
   decisions.
 

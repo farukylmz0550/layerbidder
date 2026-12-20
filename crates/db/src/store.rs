@@ -82,6 +82,9 @@ impl Store {
         if let Some(v) = self.get_setting("currency")? {
             settings.currency = v;
         }
+        if let Some(v) = self.get_setting("language")? {
+            settings.language = v;
+        }
         if let Some(v) = self.get_setting("electricity_price")? {
             if let Ok(n) = v.parse() {
                 settings.electricity_price = n;
@@ -116,6 +119,7 @@ impl Store {
     /// Persist typed application settings.
     pub fn save_settings(&mut self, settings: &AppSettings) -> Result<()> {
         self.set_setting("currency", &settings.currency)?;
+        self.set_setting("language", &settings.language)?;
         self.set_setting(
             "electricity_price",
             &settings.electricity_price.to_string(),
@@ -180,6 +184,7 @@ mod tests {
 
         let mut changed = defaults;
         changed.currency = "USD".into();
+        changed.language = "en".into();
         changed.electricity_price = 4.5;
         changed.waste_rate = 7.5;
         changed.profit_rate = 25.0;
@@ -189,6 +194,7 @@ mod tests {
 
         let loaded = store.get_settings().unwrap();
         assert_eq!(loaded.currency, "USD");
+        assert_eq!(loaded.language, "en");
         assert!((loaded.electricity_price - 4.5).abs() < 1e-9);
         assert!((loaded.waste_rate - 7.5).abs() < 1e-9);
         assert!((loaded.profit_rate - 25.0).abs() < 1e-9);

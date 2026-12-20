@@ -13,6 +13,8 @@ use libadwaita::{
     ActionRow, AlertDialog, ComboRow, EntryRow, ResponseAppearance, SpinRow,
 };
 
+use crate::i18n::{tr, trf};
+
 use super::{
     boxed_list, format_formula_value, heading, info_row, scrolled_clamp, status_page, value_label,
     Ctx,
@@ -43,13 +45,13 @@ fn render(ctx: &Ctx, container: &gtk::Box) {
 
     let header = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     header.set_hexpand(true);
-    let title = heading("Teklifler");
+    let title = heading(&tr("Teklifler"));
     title.set_hexpand(true);
     header.append(&title);
     let add = Button::from_icon_name("list-add-symbolic");
     add.add_css_class("suggested-action");
     add.add_css_class("flat");
-    add.set_tooltip_text(Some("Yeni teklif"));
+    add.set_tooltip_text(Some(&tr("Yeni teklif")));
     let ctx_add = Rc::clone(ctx);
     let container_add = container.clone();
     add.connect_clicked(move |_| open_editor(&ctx_add, &container_add, None));
@@ -59,16 +61,17 @@ fn render(ctx: &Ctx, container: &gtk::Box) {
     let quotes = match ctx.store.borrow().list_quotes() {
         Ok(q) => q,
         Err(e) => {
-            ctx.toast(&format!("Teklifler okunamadı: {e}"));
+            ctx.toast(&trf("Teklifler okunamadı: {e}", &[("e", &e.to_string())]));
             Vec::new()
         }
     };
 
     if quotes.is_empty() {
         container.append(&status_page(
-            "Henüz teklif yok",
-            "İçe Aktar sayfasından bir baskı kaydedin, ardından yukarıdaki \
-             + düğmesiyle iskonto girerek teklif oluşturun.",
+            &tr("Henüz teklif yok"),
+            &tr(
+                "İçe Aktar sayfasından bir baskı kaydedin, ardından yukarıdaki + düğmesiyle iskonto girerek teklif oluşturun.",
+            ),
             "document-send-symbolic",
         ));
         return;
@@ -88,16 +91,17 @@ fn row_for(ctx: &Ctx, container: &gtk::Box, quote: &Quote) -> ActionRow {
         .get("final_price")
         .map(|v| format!("{v:.2} {currency}"))
         .unwrap_or_else(|| "—".into());
-    let customer = quote
-        .customer
-        .as_deref()
-        .filter(|c| !c.is_empty())
-        .map(|c| format!("{c} · "))
-        .unwrap_or_default();
-    let subtitle = format!(
-        "{customer}{price} · %{:.1} iskonto",
-        quote.discount_rate
-    );
+    let discount = format!("%{:.1}", quote.discount_rate);
+    let subtitle = match quote.customer.as_deref().filter(|c| !c.is_empty()) {
+        Some(customer) => trf(
+            "{customer} · {price} · {discount} iskonto",
+            &[("customer", customer), ("price", &price), ("discount", &discount)],
+        ),
+        None => trf(
+            "{price} · {discount} iskonto",
+            &[("price", &price), ("discount", &discount)],
+        ),
+    };
 
     let row = ActionRow::builder()
         .title(quote.title.as_str())
@@ -114,7 +118,7 @@ fn row_for(ctx: &Ctx, container: &gtk::Box, quote: &Quote) -> ActionRow {
 
     let edit = Button::from_icon_name("document-edit-symbolic");
     edit.add_css_class("flat");
-    edit.set_tooltip_text(Some("İskontoyu düzenle"));
+    edit.set_tooltip_text(Some(&tr("Teklifi düzenle")));
     edit.set_valign(gtk::Align::Center);
     let ctx_e = Rc::clone(ctx);
     let container_e = container.clone();
@@ -124,7 +128,7 @@ fn row_for(ctx: &Ctx, container: &gtk::Box, quote: &Quote) -> ActionRow {
 
     let delete = Button::from_icon_name("user-trash-symbolic");
     delete.add_css_class("flat");
-    delete.set_tooltip_text(Some("Sil"));
+    delete.set_tooltip_text(Some(&tr("Sil")));
     delete.set_valign(gtk::Align::Center);
     let ctx_d = Rc::clone(ctx);
     let container_d = container.clone();
@@ -136,9 +140,9 @@ fn row_for(ctx: &Ctx, container: &gtk::Box, quote: &Quote) -> ActionRow {
     row
 }
 
-/// Create (None) or edit (Some) a quote. Only the discount is a pricing
-/// input; everything else comes from the selected print or the stored
-/// snapshot.
+/// Create (None) or edit (Some) a quote. Profit rate and discount are the
+/// pricing inputs; everything else comes from the selected print or the
+/// stored snapshot.
 fn open_editor(ctx: &Ctx, container: &gtk::Box, existing: Option<Quote>) {
     let is_edit = existing.is_some();
     let prints: Vec<PrintRecord> = if is_edit {
@@ -147,18 +151,18 @@ fn open_editor(ctx: &Ctx, container: &gtk::Box, existing: Option<Quote>) {
         match ctx.store.borrow().list_prints() {
             Ok(p) => p,
             Err(e) => {
-                ctx.toast(&format!("Baskılar okunamadı: {e}"));
+                ctx.toast(&trf("Baskılar okunamadı: {e}", &[("e", &e.to_string())]));
                 return;
             }
         }
     };
     if !is_edit && prints.is_empty() {
-        ctx.toast("Önce İçe Aktar sayfasından bir baskı kaydedin");
+        ctx.toast(&tr("Önce İçe Aktar sayfasından bir baskı kaydedin"));
         return;
     }
 
     let title = EntryRow::builder()
-        .title("Teklif başlığı")
+        .title(tr("Teklif başlığı"))
         .text(
             existing
                 .as_ref()
@@ -168,7 +172,7 @@ fn open_editor(ctx: &Ctx, container: &gtk::Box, existing: Option<Quote>) {
         )
         .build();
     let customer = EntryRow::builder()
-        .title("Müşteri (isteğe bağlı)")
+        .title(tr("Müşteri (isteğe bağlı)"))
         .text(
             existing
                 .as_ref()
@@ -191,7 +195,7 @@ fn open_editor(ctx: &Ctx, container: &gtk::Box, existing: Option<Quote>) {
         .collect();
     let print_name_refs: Vec<&str> = print_names.iter().map(String::as_str).collect();
     let print_combo = ComboRow::builder()
-        .title("Kaynak baskı")
+        .title(tr("Kaynak baskı"))
         .model(&StringList::new(&print_name_refs))
         .selected(0)
         .build();
@@ -211,16 +215,16 @@ fn open_editor(ctx: &Ctx, container: &gtk::Box, existing: Option<Quote>) {
         .and_then(|q| q.calculation.get("profit_rate"))
         .unwrap_or_else(|| ctx.settings.borrow().profit_rate);
     let profit = SpinRow::builder()
-        .title("Kâr oranı")
-        .subtitle("Ayarlardaki varsayılan; bu teklif için değiştirilebilir (%)")
+        .title(tr("Kâr oranı"))
+        .subtitle(tr("Ayarlardaki varsayılan; bu teklif için değiştirilebilir (%)"))
         .adjustment(&gtk::Adjustment::new(profit_default, 0.0, 100.0, 1.0, 10.0, 0.0))
         .value(profit_default)
         .digits(1)
         .build();
 
     let discount = SpinRow::builder()
-        .title("İskonto")
-        .subtitle("Teklif fiyatı bu oran kadar düşürülür (%)")
+        .title(tr("İskonto"))
+        .subtitle(tr("Teklif fiyatı bu oran kadar düşürülür (%)"))
         .adjustment(&gtk::Adjustment::new(
             existing.as_ref().map(|q| q.discount_rate).unwrap_or(0.0),
             0.0,
@@ -240,9 +244,9 @@ fn open_editor(ctx: &Ctx, container: &gtk::Box, existing: Option<Quote>) {
         let source = existing
             .as_ref()
             .and_then(|q| q.print_id)
-            .map(|id| format!("#{id} numaralı baskı"))
-            .unwrap_or_else(|| "silinmiş baskı (anlık görüntü korunuyor)".into());
-        form.append(&info_row("Kaynak", &source));
+            .map(|id| trf("#{id} numaralı baskı", &[("id", &id.to_string())]))
+            .unwrap_or_else(|| tr("silinmiş baskı (anlık görüntü korunuyor)"));
+        form.append(&info_row(&tr("Kaynak"), &source));
     } else {
         form.append(&print_combo);
     }
@@ -250,12 +254,16 @@ fn open_editor(ctx: &Ctx, container: &gtk::Box, existing: Option<Quote>) {
     form.append(&discount);
 
     let dialog = AlertDialog::builder()
-        .heading(if is_edit { "Teklifi Düzenle" } else { "Yeni Teklif" })
+        .heading(if is_edit {
+            tr("Teklifi Düzenle")
+        } else {
+            tr("Yeni Teklif")
+        })
         .extra_child(&form)
         .build();
 
-    dialog.add_response("cancel", "Vazgeç");
-    dialog.add_response("save", "Kaydet");
+    dialog.add_response("cancel", &tr("Vazgeç"));
+    dialog.add_response("save", &tr("Kaydet"));
     dialog.set_response_appearance("save", ResponseAppearance::Suggested);
     dialog.set_default_response(Some("save"));
     dialog.set_close_response("cancel");
@@ -269,7 +277,7 @@ fn open_editor(ctx: &Ctx, container: &gtk::Box, existing: Option<Quote>) {
 
         let title_text = title.text().trim().to_string();
         if title_text.is_empty() {
-            ctx.toast("Teklif başlığı boş olamaz");
+            ctx.toast(&tr("Teklif başlığı boş olamaz"));
             return;
         }
         let customer_text = customer.text().trim().to_string();
@@ -278,7 +286,7 @@ fn open_editor(ctx: &Ctx, container: &gtk::Box, existing: Option<Quote>) {
             Some(q) => (q.calculation.clone(), q.print_id),
             None => {
                 let Some(print) = prints.get(print_combo.selected() as usize) else {
-                    ctx.toast("Bir baskı seçin");
+                    ctx.toast(&tr("Bir baskı seçin"));
                     return;
                 };
                 (print.calculation.clone(), print.id)
@@ -294,7 +302,7 @@ fn open_editor(ctx: &Ctx, container: &gtk::Box, existing: Option<Quote>) {
         ) {
             Ok(c) => c,
             Err(e) => {
-                ctx.toast(&format!("Teklif hesaplanamadı: {e}"));
+                ctx.toast(&trf("Teklif hesaplanamadı: {e}", &[("e", &e.to_string())]));
                 return;
             }
         };
@@ -317,14 +325,14 @@ fn open_editor(ctx: &Ctx, container: &gtk::Box, existing: Option<Quote>) {
         };
         match result {
             Ok(()) => {
-                ctx.toast(if is_edit {
-                    "Teklif güncellendi"
+                ctx.toast(&if is_edit {
+                    tr("Teklif güncellendi")
                 } else {
-                    "Teklif oluşturuldu"
+                    tr("Teklif oluşturuldu")
                 });
                 render(&ctx, &container_for_cb);
             }
-            Err(e) => ctx.toast(&format!("Kaydedilemedi: {e}")),
+            Err(e) => ctx.toast(&trf("Kaydedilemedi: {e}", &[("e", &e.to_string())])),
         }
     });
 
@@ -336,18 +344,18 @@ fn show_details(parent: &ActionRow, quote: &Quote, currency: &str) {
     let list = boxed_list();
 
     if let Some(customer) = quote.customer.as_deref().filter(|c| !c.is_empty()) {
-        list.append(&info_row("Müşteri", customer));
+        list.append(&info_row(&tr("Müşteri"), customer));
     }
     if let Some(profit) = quote.calculation.get("profit_rate") {
-        list.append(&info_row("Kâr oranı", &format!("%{profit:.1}")));
+        list.append(&info_row(&tr("Kâr oranı"), &format!("%{profit:.1}")));
     }
     list.append(&info_row(
-        "İskonto",
+        &tr("İskonto"),
         &format!("%{:.1}", quote.discount_rate),
     ));
     let when: String = quote.created_at.chars().take(16).collect();
     if !when.is_empty() {
-        list.append(&info_row("Oluşturuldu", &when));
+        list.append(&info_row(&tr("Oluşturuldu"), &when));
     }
 
     for entry in &quote.calculation.trace {
@@ -375,7 +383,7 @@ fn show_details(parent: &ActionRow, quote: &Quote, currency: &str) {
         .heading(quote.title.as_str())
         .extra_child(&scroll)
         .build();
-    dialog.add_response("close", "Kapat");
+    dialog.add_response("close", &tr("Kapat"));
     dialog.set_default_response(Some("close"));
     dialog.set_close_response("close");
     dialog.present(Some(parent));
@@ -384,12 +392,12 @@ fn show_details(parent: &ActionRow, quote: &Quote, currency: &str) {
 /// Destructive action → confirmation dialog first (HIG).
 fn confirm_delete(ctx: &Ctx, container: &gtk::Box, id: i64, title: &str) {
     let dialog = AlertDialog::builder()
-        .heading(format!("“{title}” silinsin mi?"))
-        .body("Bu teklif kalıcı olarak silinir.")
+        .heading(trf("“{title}” silinsin mi?", &[("title", title)]))
+        .body(tr("Bu teklif kalıcı olarak silinir."))
         .build();
 
-    dialog.add_response("cancel", "Vazgeç");
-    dialog.add_response("delete", "Sil");
+    dialog.add_response("cancel", &tr("Vazgeç"));
+    dialog.add_response("delete", &tr("Sil"));
     dialog.set_response_appearance("delete", ResponseAppearance::Destructive);
     dialog.set_default_response(Some("cancel"));
     dialog.set_close_response("cancel");
@@ -403,10 +411,10 @@ fn confirm_delete(ctx: &Ctx, container: &gtk::Box, id: i64, title: &str) {
         let result = ctx.store.borrow_mut().delete_quote(id);
         match result {
             Ok(()) => {
-                ctx.toast("Teklif silindi");
+                ctx.toast(&tr("Teklif silindi"));
                 render(&ctx, &container_for_cb);
             }
-            Err(e) => ctx.toast(&format!("Silinemedi: {e}")),
+            Err(e) => ctx.toast(&trf("Silinemedi: {e}", &[("e", &e.to_string())])),
         }
     });
 

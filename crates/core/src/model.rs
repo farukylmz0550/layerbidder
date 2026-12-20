@@ -102,6 +102,8 @@ pub struct Batch {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AppSettings {
     pub currency: String,
+    /// UI language code (`tr`, `en`, `es`, `de`, `fr`, `ru`).
+    pub language: String,
     pub electricity_price: f64,
     /// Waste allowance in percent applied to material costs (0–100).
     pub waste_rate: f64,
@@ -123,6 +125,7 @@ impl Default for AppSettings {
     fn default() -> Self {
         Self {
             currency: "TRY".to_string(),
+            language: "tr".to_string(),
             electricity_price: 0.0,
             waste_rate: 5.0,
             profit_rate: 30.0,

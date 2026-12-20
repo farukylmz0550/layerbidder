@@ -9,6 +9,8 @@ use layerledger_core::model::PrintRecord;
 use libadwaita::prelude::*;
 use libadwaita::{ActionRow, AlertDialog, ResponseAppearance};
 
+use crate::i18n::{tr, trf};
+
 use super::{
     boxed_list, format_formula_value, heading, info_row, scrolled_clamp, status_page, value_label,
     Ctx,
@@ -24,7 +26,7 @@ pub fn build(ctx: &Ctx) -> gtk::Widget {
     // Search stays outside the re-rendered body so the query survives
     // deletes and page switches.
     let search = gtk::SearchEntry::new();
-    search.set_placeholder_text(Some("Başlık veya notlarda ara…"));
+    search.set_placeholder_text(Some(&tr("Başlık veya notlarda ara…")));
     search.set_hexpand(true);
     page.append(&search);
 
@@ -67,7 +69,7 @@ fn render(ctx: &Ctx, container: &gtk::Box, query: &str) {
     } {
         Ok(p) => p,
         Err(e) => {
-            ctx.toast(&format!("Baskılar okunamadı: {e}"));
+            ctx.toast(&trf("Baskılar okunamadı: {e}", &[("e", &e.to_string())]));
             Vec::new()
         }
     };
@@ -75,34 +77,38 @@ fn render(ctx: &Ctx, container: &gtk::Box, query: &str) {
     if prints.is_empty() {
         if query.is_empty() {
             container.append(&status_page(
-                "Henüz baskı yok",
-                "İçe Aktar sayfasından bir .3mf dosyası seçtiğinizde \
-                 kayıtlar burada listelenir.",
+                &tr("Henüz baskı yok"),
+                &tr(
+                    "İçe Aktar sayfasından bir .3mf dosyası seçtiğinizde kayıtlar burada listelenir.",
+                ),
                 "clock-symbolic",
             ));
         } else {
             container.append(&status_page(
-                "Sonuç yok",
-                &format!("“{query}” ile eşleşen baskı kaydı bulunamadı."),
+                &tr("Sonuç yok"),
+                &trf(
+                    "“{query}” ile eşleşen baskı kaydı bulunamadı.",
+                    &[("query", query)],
+                ),
                 "system-search-symbolic",
             ));
         }
         return;
     }
 
-    container.append(&heading(if query.is_empty() {
-        "Kayıtlı Baskılar"
+    container.append(&heading(&if query.is_empty() {
+        tr("Kayıtlı Baskılar")
     } else {
-        "Arama Sonuçları"
+        tr("Arama Sonuçları")
     }));
     let list = boxed_list();
     for record in &prints {
-        list.append(&row_for(ctx, container, record));
+        list.append(&row_for(ctx, container, record, query));
     }
     container.append(&list);
 }
 
-fn row_for(ctx: &Ctx, container: &gtk::Box, record: &PrintRecord) -> ActionRow {
+fn row_for(ctx: &Ctx, container: &gtk::Box, record: &PrintRecord, query: &str) -> ActionRow {
     let currency = ctx.settings.borrow().currency.clone();
     let total = record
         .calculation
@@ -111,7 +117,9 @@ fn row_for(ctx: &Ctx, container: &gtk::Box, record: &PrintRecord) -> ActionRow {
         .unwrap_or_else(|| "—".into());
     let duration = record
         .duration_hours
-        .map(|h| format!(" · {h:.1} saat"))
+        .map(|h| {
+            trf(" · {hours} saat", &[("hours", &format!("{h:.1}"))])
+        })
         .unwrap_or_default();
 
     let row = ActionRow::builder()
@@ -130,14 +138,15 @@ fn row_for(ctx: &Ctx, container: &gtk::Box, record: &PrintRecord) -> ActionRow {
 
     let delete = Button::from_icon_name("user-trash-symbolic");
     delete.add_css_class("flat");
-    delete.set_tooltip_text(Some("Sil"));
+    delete.set_tooltip_text(Some(&tr("Sil")));
     delete.set_valign(gtk::Align::Center);
 
     let ctx = Rc::clone(ctx);
     let container = container.clone();
     let id = record.id.unwrap_or_default();
     let title = record.title.clone();
-    delete.connect_clicked(move |_| confirm_delete(&ctx, &container, id, &title));
+    let query = query.to_string();
+    delete.connect_clicked(move |_| confirm_delete(&ctx, &container, id, &title, &query));
 
     row.add_suffix(&delete);
     row
@@ -151,18 +160,21 @@ fn show_details(parent: &ActionRow, record: &PrintRecord, currency: &str) {
     // ---- Provenance ---------------------------------------------------
     let when = record.created_at.chars().take(16).collect::<String>();
     list.append(&info_row(
-        "Kaydedildiği tarih",
+        &tr("Kaydedildiği tarih"),
         if when.is_empty() { "—" } else { &when },
     ));
     if let Some(h) = record.duration_hours {
-        list.append(&info_row("Süre", &format!("{h:.2} saat")));
+        list.append(&info_row(
+            &tr("Süre"),
+            &trf("{hours} saat", &[("hours", &format!("{h:.2}"))]),
+        ));
     }
     if let Some(src) = &record.source_3mf {
-        list.append(&info_row("Kaynak 3MF", src));
+        list.append(&info_row(&tr("Kaynak 3MF"), src));
     }
     if let Some(notes) = &record.notes {
         if !notes.is_empty() {
-            list.append(&info_row("Not", notes));
+            list.append(&info_row(&tr("Not"), notes));
         }
     }
 
@@ -171,9 +183,13 @@ fn show_details(parent: &ActionRow, record: &PrintRecord, currency: &str) {
         for f in &record.filaments {
             let row = ActionRow::builder()
                 .title(f.filament_name.as_str())
-                .subtitle(format!(
-                    "{:.1} g · fire {:.1} g · {:.2} / kg",
-                    f.weight_g, f.purge_waste_g, f.price_per_kg
+                .subtitle(trf(
+                    "{weight} g · fire {purge} g · {price} / kg",
+                    &[
+                        ("weight", &format!("{:.1}", f.weight_g)),
+                        ("purge", &format!("{:.1}", f.purge_waste_g)),
+                        ("price", &format!("{:.2}", f.price_per_kg)),
+                    ],
                 ))
                 .activatable(false)
                 .build();
@@ -211,27 +227,28 @@ fn show_details(parent: &ActionRow, record: &PrintRecord, currency: &str) {
         .heading(record.title.as_str())
         .extra_child(&scroll)
         .build();
-    dialog.add_response("close", "Kapat");
+    dialog.add_response("close", &tr("Kapat"));
     dialog.set_default_response(Some("close"));
     dialog.set_close_response("close");
     dialog.present(Some(parent));
 }
 
 /// Destructive action → confirmation dialog first (HIG).
-fn confirm_delete(ctx: &Ctx, container: &gtk::Box, id: i64, title: &str) {
+fn confirm_delete(ctx: &Ctx, container: &gtk::Box, id: i64, title: &str, query: &str) {
     let dialog = AlertDialog::builder()
-        .heading(format!("“{title}” silinsin mi?"))
-        .body("Bu baskı kaydı kalıcı olarak silinir.")
+        .heading(trf("“{title}” silinsin mi?", &[("title", title)]))
+        .body(tr("Bu baskı kaydı kalıcı olarak silinir."))
         .build();
 
-    dialog.add_response("cancel", "Vazgeç");
-    dialog.add_response("delete", "Sil");
+    dialog.add_response("cancel", &tr("Vazgeç"));
+    dialog.add_response("delete", &tr("Sil"));
     dialog.set_response_appearance("delete", ResponseAppearance::Destructive);
     dialog.set_default_response(Some("cancel"));
     dialog.set_close_response("cancel");
 
     let ctx = Rc::clone(ctx);
     let container_for_cb = container.clone();
+    let query = query.to_string();
     dialog.connect_response(None, move |_, response| {
         if response != "delete" {
             return;
@@ -240,10 +257,10 @@ fn confirm_delete(ctx: &Ctx, container: &gtk::Box, id: i64, title: &str) {
         let result = ctx.store.borrow_mut().delete_print(id);
         match result {
             Ok(()) => {
-                ctx.toast("Baskı silindi");
-                render(&ctx, &container_for_cb, "");
+                ctx.toast(&tr("Baskı silindi"));
+                render(&ctx, &container_for_cb, &query);
             }
-            Err(e) => ctx.toast(&format!("Silinemedi: {e}")),
+            Err(e) => ctx.toast(&trf("Silinemedi: {e}", &[("e", &e.to_string())])),
         }
     });
 
