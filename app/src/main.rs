@@ -17,7 +17,7 @@ use libadwaita::{
 use i18n::tr;
 use state::AppCtx;
 
-const APP_ID: &str = "io.github.farukylm0550.LayerLedger";
+const APP_ID: &str = "io.github.farukylmz0550.layerledger";
 
 /// (stack id, sidebar label, icon name, header title)
 const PAGES: &[(&str, &str, &str, &str)] = &[

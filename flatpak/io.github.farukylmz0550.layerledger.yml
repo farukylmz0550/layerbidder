@@ -1,0 +1,48 @@
+app-id: io.github.farukylmz0550.layerledger
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: layerledger
+
+finish-args:
+  # Window system + GPU acceleration.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Read-only home so 3MF files can be picked or dropped from anywhere.
+  - --filesystem=home:ro
+  # No network permission: the app is fully offline.
+
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/layerledger/cargo
+
+modules:
+  - name: layerledger
+    buildsystem: simple
+    build-commands:
+      # crates.io is replaced by the vendored sources from
+      # cargo-sources.json (extracted under $CARGO_HOME/vendor).
+      - cargo build --release --offline --workspace
+        --config 'source.crates-io.replace-with="vendored-sources"'
+        --config 'source.vendored-sources.directory="cargo/vendor"'
+      - install -Dm755 target/release/layerledger /app/bin/layerledger
+      - install -Dm644 flatpak/io.github.farukylmz0550.layerledger.desktop
+        /app/share/applications/io.github.farukylmz0550.layerledger.desktop
+      - install -Dm644 flatpak/io.github.farukylmz0550.layerledger.metainfo.xml
+        /app/share/metainfo/io.github.farukylmz0550.layerledger.metainfo.xml
+      - install -Dm644 symbols/layerledger_master.svg
+        /app/share/icons/hicolor/scalable/apps/io.github.farukylmz0550.layerledger.svg
+    sources:
+      - type: dir
+        path: ..
+        skip:
+          - target
+          - .git
+          - build-dir
+          - .flatpak-builder
+      - cargo-sources.json

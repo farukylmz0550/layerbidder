@@ -73,6 +73,25 @@ cargo run   --bin layerledger  # run the app
 Requirements: Rust (stable), `gtk4-devel`, `libadwaita-devel`, `libzip-devel`,
 `gcc`, `pkg-config`.
 
+### Flatpak
+
+The Flatpak manifest lives in `flatpak/io.github.farukylmz0550.layerledger.yml`
+(GNOME 51 runtime, offline build with vendored Cargo sources).
+
+```sh
+# One-time prerequisites
+sudo dnf install flatpak-builder
+sudo flatpak install --system flathub \
+  org.gnome.Sdk//51 org.freedesktop.Sdk.Extension.rust-stable//26.08
+uv tool install flatpak-cargo-generator
+flatpak-cargo-generator Cargo.lock -o flatpak/cargo-sources.json
+
+# Build, install for the current user and run
+flatpak-builder --user --install --force-clean build-dir \
+  flatpak/io.github.farukylmz0550.layerledger.yml
+flatpak run io.github.farukylmz0550.layerledger
+```
+
 ## Configuration
 
 - Database: `~/.local/share/layer-ledger/layerledger.db`

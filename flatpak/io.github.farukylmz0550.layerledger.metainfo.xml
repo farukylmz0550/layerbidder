@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.farukylmz0550.layerledger</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>LayerLedger</name>
+  <summary>3D print cost calculator and production tracker</summary>
+  <developer id="io.github.farukylmz0550">
+    <name>farukylmz0550</name>
+  </developer>
+
+  <description>
+    <p>
+      LayerLedger calculates the real cost of a 3D print — filament,
+      electricity, printer amortization and purge/waste — and lets you
+      save, compare and analyze print costs. It works fully offline.
+    </p>
+    <p>Features:</p>
+    <ul>
+      <li>Import .3mf files from Bambu Studio, OrcaSlicer, PrusaSlicer or Cura</li>
+      <li>Printer and filament profiles with per-print snapshots</li>
+      <li>Transparent cost breakdown from user-editable TOML formulas</li>
+      <li>Print history with search and a per-record detail view</li>
+      <li>Customer quotes with adjustable profit rate and discount</li>
+      <li>Backup and restore of the database and formulas</li>
+      <li>Interface in Turkish, English, Spanish, German, French and Russian</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">io.github.farukylmz0550.layerledger.desktop</launchable>
+  <url type="homepage">https://github.com/farukylmz0550/layerledger</url>
+  <url type="bugtracker">https://github.com/farukylmz0550/layerledger/issues</url>
+  <provides>
+    <binary>layerledger</binary>
+  </provides>
+  <categories>
+    <category>Utility</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+
+  <releases>
+    <release version="1.0.0" date="2026-12-20"/>
+  </releases>
+</component>

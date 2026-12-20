@@ -7,6 +7,14 @@
 /.flatpak-builder/
 *.flatpak
 
+# Python (test suite)
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Logs
+*.log
+
 # Editor / IDE
 .idea/
 .vscode/

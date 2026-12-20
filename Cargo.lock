@@ -1099,7 +1099,7 @@ dependencies = [
 
 [[package]]
 name = "layerledger-app"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "dirs",
  "env_logger",
@@ -1115,7 +1115,7 @@ dependencies = [
 
 [[package]]
 name = "layerledger-core"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "evalexpr",
  "log",
@@ -1129,7 +1129,7 @@ dependencies = [
 
 [[package]]
 name = "layerledger-db"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "layerledger-core",
  "log",
@@ -1141,7 +1141,7 @@ dependencies = [
 
 [[package]]
 name = "layerledger-report"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "printpdf",
  "rust_xlsxwriter",

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=LayerLedger
+GenericName=3D Print Cost Calculator
+Comment=Calculate 3D print costs and track production
+Exec=layerledger
+Icon=io.github.farukylmz0550.layerledger
+Terminal=false
+Type=Application
+Categories=Utility;
+Keywords=3D;printing;cost;filament;printer;quote;
+StartupNotify=true
