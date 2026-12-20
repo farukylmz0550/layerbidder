@@ -24,8 +24,9 @@ kişisel kullanım. Hedef repo: `farukylmz0550/layerledger` (**private**).
 5. **Formüller koda sabitlenmez.** Tüm hesaplama mantığı
    `formulas/default.toml` üzerinden `evalexpr` ile değerlendirilir.
    Shell/kod çalıştırma yok — sadece aritmetik ifadeler.
-6. **Hata mesajları Türkçe ve insan-okunur olmalı** (kullanıcı arayüzü
-   ve formül hataları dahil).
+6. **Hata mesajları insan-okunur olmalı.** `core` hata ve uyarı mesajları
+   İngilizcedir; arayüz metinleri seçilen dilde gösterilir. `db`, `app` ve
+   CLI mesajları şimdilik Türkçedir.
 
 ## Mimari
 
@@ -62,6 +63,9 @@ layerledger/
   max genişlikte; header bar'da az kontrol + tooltip + sürükleme boşluğu.
 - **Erişilebilirlik:** tüm kontroller odaklanabilir; high-contrast testi;
   renk tek başına anlam taşımasın.
+- **Çok dillilik:** arayüz metinleri `tr()`/`trf()` ile yazılır ve
+  `app/i18n/*.toml` kataloglarına (tüm dillere) eklenir; yeni dil için
+  `docs/i18n.md` adımlarını izle.
 
 ## Veri & Dosya Yolları
 
