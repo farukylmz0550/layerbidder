@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Capture Flathub-ready screenshots of every LayerLedger page.
+# Capture Flathub-ready screenshots of every LayerBidder page.
 #
 # Uses XWayland (GDK_BACKEND=x11) because GNOME's Wayland session does not
 # let ImageMagick's `import` read other windows. Runs against a throwaway
@@ -12,7 +12,7 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT=${1:-"$ROOT/docs/screenshots"}
 SANDBOX=${SANDBOX:-/tmp/opencode/ll-shots}
-BIN="$ROOT/target/debug/layerledger"
+BIN="$ROOT/target/debug/layerbidder"
 PAGES=(dashboard import history quotes printers filaments settings)
 
 if command -v magick >/dev/null; then IM=(magick); else IM=(convert); fi
@@ -21,10 +21,10 @@ command -v wmctrl >/dev/null || { echo "wmctrl gerekli" >&2; exit 1; }
 command -v import >/dev/null || { echo "ImageMagick (import) gerekli" >&2; exit 1; }
 
 # Always rebuild: a stale binary silently shows the wrong page.
-(cd "$ROOT" && cargo build -p layerledger-app)
+(cd "$ROOT" && cargo build -p layerbidder-app)
 
-if pgrep -x layerledger >/dev/null; then
-  echo "LayerLedger zaten çalışıyor; ekran görüntüsü için önce kapatın." >&2
+if pgrep -x layerbidder >/dev/null; then
+  echo "LayerBidder zaten çalışıyor; ekran görüntüsü için önce kapatın." >&2
   exit 1
 fi
 
@@ -41,7 +41,7 @@ python3 "$ROOT/scripts/seed_demo.py" "$SANDBOX"
 
 shoot() {
   local page=$1 pid wid=""
-  GDK_BACKEND=x11 LAYERLEDGER_START_PAGE="$page" "$BIN" >"$SANDBOX/$page.log" 2>&1 &
+  GDK_BACKEND=x11 LAYERBIDDER_START_PAGE="$page" "$BIN" >"$SANDBOX/$page.log" 2>&1 &
   pid=$!
 
   # Match the window by process id: X11 reuses window ids, and the
@@ -71,7 +71,7 @@ shoot() {
   # The X window and the D-Bus name can outlive the process for a moment;
   # the next instance must not activate the dying one.
   for _ in $(seq 1 20); do
-    pgrep -x layerledger >/dev/null || break
+    pgrep -x layerbidder >/dev/null || break
     sleep 0.1
   done
   echo "  $OUT/$page.png"

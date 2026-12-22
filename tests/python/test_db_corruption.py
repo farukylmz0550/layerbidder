@@ -103,7 +103,7 @@ class DbCorruption(CliTestCase):
     def test_default_path_stays_in_sandbox(self):
         # No --db → must use XDG_DATA_HOME from the sandbox env.
         self.assert_ok(self.cli("--db-check"), "varsayılan yol")
-        expected = self.home / "share" / "layer-ledger" / "layerledger.db"
+        expected = self.home / "share" / "layer-bidder" / "layerbidder.db"
         self.assertTrue(expected.exists(), f"DB sandbox dışında: {expected}")
 
     def test_open_is_idempotent(self):

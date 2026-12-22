@@ -5,7 +5,7 @@
 use std::rc::Rc;
 
 use gtk::{Button, StringList};
-use layerledger_core::model::ThemePreference;
+use layerbidder_core::model::ThemePreference;
 use libadwaita::prelude::*;
 use libadwaita::{
     ActionRow, AlertDialog, Banner, ComboRow, EntryRow, PreferencesGroup, ResponseAppearance,
@@ -408,7 +408,7 @@ fn pick_formula_file(ctx: &Ctx, page: &gtk::Box, source_row: &ActionRow) {
 fn create_backup_dialog(ctx: &Ctx, page: &gtk::Box) {
     let dialog = gtk::FileDialog::new();
     dialog.set_title(&tr("Yedek oluştur"));
-    dialog.set_initial_name(Some("layerledger-yedek.zip"));
+    dialog.set_initial_name(Some("layerbidder-yedek.zip"));
 
     let filter = gtk::FileFilter::new();
     filter.set_name(Some(&tr("ZIP arşivi")));

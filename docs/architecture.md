@@ -1,6 +1,6 @@
 # Architecture
 
-LayerLedger is a Rust workspace with a GTK4/libadwaita interface. It runs
+LayerBidder is a Rust workspace with a GTK4/libadwaita interface. It runs
 fully offline: personal data stays on the user's own machine.
 
 ## Dependency rule
@@ -42,7 +42,7 @@ take `&mut self` and run inside a transaction.
 - `store/quotes.rs` — quotes: save, update, list, get, delete.
 - `store.rs` — settings (`settings` key/value) and shared helpers.
 
-The database lives at `~/.local/share/layer-ledger/layerledger.db`
+The database lives at `~/.local/share/layer-bidder/layerbidder.db`
 (WAL, `foreign_keys=ON`, `busy_timeout=5000`).
 
 Schema (summary):
@@ -125,7 +125,7 @@ metadata is read. Missing data becomes `None` plus an English warning.
 `backup.rs` carries the following inside a ZIP:
 
 - `manifest.json` — `version`, `created_at`, `files`
-- `layerledger.db` (+ `-wal` when present)
+- `layerbidder.db` (+ `-wal` when present)
 - `formulas.toml` (when an active formula file exists)
 
 On restore the manifest is validated first, the current connection is

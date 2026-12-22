@@ -1,17 +1,17 @@
 [package]
-name = "layerledger-app"
+name = "layerbidder-app"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "LayerLedger GTK4 + Libadwaita application"
+description = "LayerBidder GTK4 + Libadwaita application"
 
 [[bin]]
-name = "layerledger"
+name = "layerbidder"
 path = "src/main.rs"
 
 [dependencies]
-layerledger-core = { path = "../crates/core" }
-layerledger-db = { path = "../crates/db" }
+layerbidder-core = { path = "../crates/core" }
+layerbidder-db = { path = "../crates/db" }
 gtk.workspace = true
 libadwaita.workspace = true
 serde.workspace = true

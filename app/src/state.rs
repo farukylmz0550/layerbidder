@@ -5,9 +5,9 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use layerledger_core::formula::{default_formulas_toml, parse_formulas, FormulaSet};
-use layerledger_core::model::{AppSettings, ThemePreference};
-use layerledger_db::Store;
+use layerbidder_core::formula::{default_formulas_toml, parse_formulas, FormulaSet};
+use layerbidder_core::model::{AppSettings, ThemePreference};
+use layerbidder_db::Store;
 use libadwaita::{ColorScheme, StyleManager, Toast, ToastOverlay};
 
 /// Shared, single-threaded application context.
@@ -22,20 +22,20 @@ pub struct AppCtx {
     toast_overlay: RefCell<Option<ToastOverlay>>,
 }
 
-/// `~/.local/share/layer-ledger/layerledger.db`
+/// `~/.local/share/layer-bidder/layerbidder.db`
 pub fn db_path() -> PathBuf {
     dirs::data_dir()
         .unwrap_or_default()
-        .join("layer-ledger")
-        .join("layerledger.db")
+        .join("layer-bidder")
+        .join("layerbidder.db")
 }
 
-/// `~/.config/layer-ledger/`
+/// `~/.config/layer-bidder/`
 pub fn config_dir() -> PathBuf {
-    dirs::config_dir().unwrap_or_default().join("layer-ledger")
+    dirs::config_dir().unwrap_or_default().join("layer-bidder")
 }
 
-/// `~/.config/layer-ledger/formulas.toml`
+/// `~/.config/layer-bidder/formulas.toml`
 pub fn formula_file() -> PathBuf {
     config_dir().join("formulas.toml")
 }
@@ -188,7 +188,7 @@ impl AppCtx {
             .map(PathBuf::from)
             .unwrap_or_else(formula_file);
 
-        let manifest = layerledger_core::backup::create(
+        let manifest = layerbidder_core::backup::create(
             &db_path(),
             &active_formula,
             &created_at,
@@ -211,13 +211,13 @@ impl AppCtx {
     /// formulas and theme so the running app reflects the restore.
     pub fn restore_backup(&self, zip_path: &std::path::Path) -> Result<(), String> {
         // 1. Validate before touching anything on disk.
-        layerledger_core::backup::inspect(zip_path).map_err(|e| e.to_string())?;
+        layerbidder_core::backup::inspect(zip_path).map_err(|e| e.to_string())?;
 
         // 2. Close the current connection (drops the WAL cleanly).
         *self.store.borrow_mut() = Store::open_in_memory().map_err(|e| e.to_string())?;
 
         // 3. Replace files (also removes stale -wal/-shm sidecars).
-        let restored = layerledger_core::backup::restore(zip_path, &db_path(), &formula_file());
+        let restored = layerbidder_core::backup::restore(zip_path, &db_path(), &formula_file());
 
         // 4. Reopen no matter what, so the app never holds a dead store.
         match Store::open(&db_path()) {

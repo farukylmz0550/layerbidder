@@ -1,10 +1,10 @@
-# LayerLedger
+# LayerBidder
 
 Native Linux desktop application for **3D printing cost calculation and production
 tracking**. Built with Rust (backend) and GTK4 + Libadwaita (UI), following the
 GNOME Human Interface Guidelines.
 
-LayerLedger calculates the real cost of a 3D print — filament, electricity,
+LayerBidder calculates the real cost of a 3D print — filament, electricity,
 printer amortization, purge/waste — and lets you save, compare, batch-calculate
 and analyze print costs. It works fully offline.
 
@@ -49,7 +49,7 @@ and analyze print costs. It works fully offline.
 ## Project structure
 
 ```
-layerledger/
+layerbidder/
 ├── crates/
 │   ├── core/      # GTK-independent: models, 3MF parser, formulas, calc engine
 │   ├── db/        # SQLite persistence, migrations, backup/restore
@@ -67,7 +67,7 @@ Dependency rule: `app → db, report, core`; `core` has **no** GTK dependency.
 ```sh
 cargo build --workspace        # build everything
 cargo test  --workspace        # run tests
-cargo run   --bin layerledger  # run the app
+cargo run   --bin layerbidder  # run the app
 ```
 
 Requirements: Rust (stable), `gtk4-devel`, `libadwaita-devel`, `libzip-devel`,
@@ -75,7 +75,7 @@ Requirements: Rust (stable), `gtk4-devel`, `libadwaita-devel`, `libzip-devel`,
 
 ### Flatpak
 
-The Flatpak manifest lives in `flatpak/io.github.farukylmz0550.layerledger.yml`
+The Flatpak manifest lives in `flatpak/io.github.farukylmz0550.layerbidder.yml`
 (GNOME 51 runtime, offline build with vendored Cargo sources).
 
 ```sh
@@ -88,14 +88,14 @@ flatpak-cargo-generator Cargo.lock -o flatpak/cargo-sources.json
 
 # Build, install for the current user and run
 flatpak-builder --user --install --force-clean build-dir \
-  flatpak/io.github.farukylmz0550.layerledger.yml
-flatpak run io.github.farukylmz0550.layerledger
+  flatpak/io.github.farukylmz0550.layerbidder.yml
+flatpak run io.github.farukylmz0550.layerbidder
 ```
 
 ## Configuration
 
-- Database: `~/.local/share/layer-ledger/layerledger.db`
-- Formulas: `~/.config/layer-ledger/formulas.toml` (defaults are embedded and
+- Database: `~/.local/share/layer-bidder/layerbidder.db`
+- Formulas: `~/.config/layer-bidder/formulas.toml` (defaults are embedded and
   can be restored from the app)
 - See `docs/formulas.md` for every variable, formula and operator,
   `docs/threemf.md` for the 3MF extraction pipeline,
@@ -117,4 +117,4 @@ formulas, 4. Maintainable architecture, 5. Native GNOME experience.
 
 ## License
 
-[MIT](LICENSE)
+[GPL-3.0-or-later](LICENSE)

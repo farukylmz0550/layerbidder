@@ -6,8 +6,8 @@
 use std::rc::Rc;
 
 use gtk::{Button, StringList};
-use layerledger_core::calc::calculate_quote;
-use layerledger_core::model::{PrintRecord, Quote};
+use layerbidder_core::calc::calculate_quote;
+use layerbidder_core::model::{PrintRecord, Quote};
 use libadwaita::prelude::*;
 use libadwaita::{
     ActionRow, AlertDialog, ComboRow, EntryRow, ResponseAppearance, SpinRow,

@@ -3,7 +3,7 @@
 //!
 //! Settings live inside the database, so a backup is:
 //! - `manifest.json` — versioned manifest (files + creation time),
-//! - `layerledger.db` (+ `-wal` when present),
+//! - `layerbidder.db` (+ `-wal` when present),
 //! - `formulas.toml` — the active formula file, when one exists.
 //!
 //! Restore is deliberately strict: the manifest is validated *before*
@@ -23,7 +23,7 @@ use crate::error::{CoreError, Result};
 /// Entry name of the manifest inside the archive.
 pub const MANIFEST_NAME: &str = "manifest.json";
 /// Entry name of the database file inside the archive.
-pub const DB_ENTRY: &str = "layerledger.db";
+pub const DB_ENTRY: &str = "layerbidder.db";
 /// Entry name of the formula file inside the archive.
 pub const FORMULA_ENTRY: &str = "formulas.toml";
 
@@ -229,7 +229,7 @@ mod tests {
     }
 
     fn make_db(dir: &Path) -> std::path::PathBuf {
-        let db = dir.join("layerledger.db");
+        let db = dir.join("layerbidder.db");
         std::fs::write(&db, b"SQLite format 3\0 fake db bytes").unwrap();
         db
     }

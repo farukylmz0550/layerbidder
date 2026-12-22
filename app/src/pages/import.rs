@@ -8,9 +8,9 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use gtk::{gio, glib};
-use layerledger_core::calc::{self, CalculationInput};
-use layerledger_core::model::{PrintFilamentUsage, PrintRecord};
-use layerledger_core::threemf::{self, ExtractedMetadata};
+use layerbidder_core::calc::{self, CalculationInput};
+use layerbidder_core::model::{PrintFilamentUsage, PrintRecord};
+use layerbidder_core::threemf::{self, ExtractedMetadata};
 use libadwaita::prelude::*;
 use libadwaita::{AlertDialog, ResponseAppearance};
 
@@ -340,9 +340,9 @@ fn save_print(ctx: &Ctx, path: &std::path::Path, meta: &ExtractedMetadata) {
 
 /// Prefer the printer the slicer named; otherwise the first saved one.
 fn pick_printer<'a>(
-    printers: &'a [layerledger_core::model::PrinterProfile],
+    printers: &'a [layerbidder_core::model::PrinterProfile],
     slicer_name: Option<&str>,
-) -> Option<&'a layerledger_core::model::PrinterProfile> {
+) -> Option<&'a layerbidder_core::model::PrinterProfile> {
     slicer_name
         .and_then(|wanted| {
             printers

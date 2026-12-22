@@ -9,24 +9,24 @@
 
 use std::path::{Path, PathBuf};
 
-use layerledger_core::calc::{self, CalculationInput};
-use layerledger_core::formula::{default_formulas_toml, parse_formulas};
-use layerledger_core::model::{PrinterProfile, PrintFilamentUsage};
-use layerledger_core::threemf;
-use layerledger_db::Store;
+use layerbidder_core::calc::{self, CalculationInput};
+use layerbidder_core::formula::{default_formulas_toml, parse_formulas};
+use layerbidder_core::model::{PrinterProfile, PrintFilamentUsage};
+use layerbidder_core::threemf;
+use layerbidder_db::Store;
 use serde::Deserialize;
 
 const HELP: &str = "\
-LayerLedger — komut satırı (GTK başlatmaz)
+LayerBidder — komut satırı (GTK başlatmaz)
 
 Kullanım:
-  layerledger                                    arayüzü başlat
-  layerledger --import <dosya.3mf>               3MF metadata çıkar (JSON)
-  layerledger --validate-formulas <dosya.toml>   formülleri doğrula
-  layerledger --db-check [--db <yol>]            veritabanını aç / migrate et
-  layerledger --calc <girdi.json> [--formulas <dosya.toml>]
+  layerbidder                                    arayüzü başlat
+  layerbidder --import <dosya.3mf>               3MF metadata çıkar (JSON)
+  layerbidder --validate-formulas <dosya.toml>   formülleri doğrula
+  layerbidder --db-check [--db <yol>]            veritabanını aç / migrate et
+  layerbidder --calc <girdi.json> [--formulas <dosya.toml>]
                                                  maliyeti hesapla (JSON)
-  layerledger --help | --version
+  layerbidder --help | --version
 ";
 
 /// Entry point: returns `None` when the GUI should start, otherwise the
@@ -45,7 +45,7 @@ pub fn run(args: impl IntoIterator<Item = String>) -> Option<i32> {
             0
         }
         "--version" | "-V" => {
-            println!("layerledger {}", env!("CARGO_PKG_VERSION"));
+            println!("layerbidder {}", env!("CARGO_PKG_VERSION"));
             0
         }
         "--import" => cmd_import(&args[1..]),
@@ -63,7 +63,7 @@ pub fn run(args: impl IntoIterator<Item = String>) -> Option<i32> {
 /// `--import <file.3mf>` → pretty JSON metadata on stdout.
 fn cmd_import(args: &[String]) -> i32 {
     let [path] = args else {
-        eprintln!("Kullanım: layerledger --import <dosya.3mf>");
+        eprintln!("Kullanım: layerbidder --import <dosya.3mf>");
         return 1;
     };
     match threemf::parse_file(Path::new(path)) {
@@ -87,7 +87,7 @@ fn cmd_import(args: &[String]) -> i32 {
 /// `--validate-formulas <file.toml>` (or the literal `default`).
 fn cmd_validate_formulas(args: &[String]) -> i32 {
     let [path] = args else {
-        eprintln!("Kullanım: layerledger --validate-formulas <dosya.toml>");
+        eprintln!("Kullanım: layerbidder --validate-formulas <dosya.toml>");
         return 1;
     };
 
@@ -214,7 +214,7 @@ fn cmd_calc(args: &[String]) -> i32 {
         i += 1;
     }
     let Some(input_path) = input_path else {
-        eprintln!("Kullanım: layerledger --calc <girdi.json> [--formulas <dosya.toml>]");
+        eprintln!("Kullanım: layerbidder --calc <girdi.json> [--formulas <dosya.toml>]");
         return 1;
     };
 

@@ -10,7 +10,7 @@ mod prints;
 mod quotes;
 
 use crate::error::{DbError, Result};
-use layerledger_core::model::{AppSettings, ThemePreference};
+use layerbidder_core::model::{AppSettings, ThemePreference};
 use rusqlite::Connection;
 use serde_json::Value;
 
@@ -162,7 +162,7 @@ pub(crate) fn json_map_or_empty(v: Option<&str>) -> serde_json::Map<String, Valu
 #[cfg(test)]
 mod tests {
     use super::*;
-    use layerledger_core::model::ThemePreference;
+    use layerbidder_core::model::ThemePreference;
 
     #[test]
     fn in_memory_store_migrates() {

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>io.github.farukylmz0550.layerledger</id>
+  <id>io.github.farukylmz0550.layerbidder</id>
   <metadata_license>MIT</metadata_license>
-  <project_license>MIT</project_license>
-  <name>LayerLedger</name>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>LayerBidder</name>
   <summary>3D print cost calculator and production tracker</summary>
   <developer id="io.github.farukylmz0550">
     <name>farukylmz0550</name>
@@ -11,7 +11,7 @@
 
   <description>
     <p>
-      LayerLedger calculates the real cost of a 3D print — filament,
+      LayerBidder calculates the real cost of a 3D print — filament,
       electricity, printer amortization and purge/waste — and lets you
       save, compare and analyze print costs. It works fully offline.
     </p>
@@ -27,39 +27,35 @@
     </ul>
   </description>
 
-  <launchable type="desktop-id">io.github.farukylmz0550.layerledger.desktop</launchable>
-  <url type="homepage">https://github.com/farukylmz0550/layerledger</url>
-  <url type="bugtracker">https://github.com/farukylmz0550/layerledger/issues</url>
+  <launchable type="desktop-id">io.github.farukylmz0550.layerbidder.desktop</launchable>
+  <url type="homepage">https://github.com/farukylmz0550/layerbidder</url>
+  <url type="bugtracker">https://github.com/farukylmz0550/layerbidder/issues</url>
 
   <screenshots>
     <screenshot type="default">
       <caption>Dashboard</caption>
-      <image>https://raw.githubusercontent.com/farukylmz0550/layerledger/main/docs/screenshots/dashboard.png</image>
+      <image>https://raw.githubusercontent.com/farukylmz0550/layerbidder/main/docs/screenshots/dashboard.png</image>
     </screenshot>
     <screenshot>
       <caption>Import a 3MF file</caption>
-      <image>https://raw.githubusercontent.com/farukylmz0550/layerledger/main/docs/screenshots/import.png</image>
+      <image>https://raw.githubusercontent.com/farukylmz0550/layerbidder/main/docs/screenshots/import.png</image>
     </screenshot>
     <screenshot>
       <caption>Print history and cost details</caption>
-      <image>https://raw.githubusercontent.com/farukylmz0550/layerledger/main/docs/screenshots/history.png</image>
+      <image>https://raw.githubusercontent.com/farukylmz0550/layerbidder/main/docs/screenshots/history.png</image>
     </screenshot>
     <screenshot>
       <caption>Customer quotes</caption>
-      <image>https://raw.githubusercontent.com/farukylmz0550/layerledger/main/docs/screenshots/quotes.png</image>
+      <image>https://raw.githubusercontent.com/farukylmz0550/layerbidder/main/docs/screenshots/quotes.png</image>
     </screenshot>
   </screenshots>
 
   <provides>
-    <binary>layerledger</binary>
+    <binary>layerbidder</binary>
   </provides>
   <categories>
     <category>Utility</category>
   </categories>
   <content_rating type="oars-1.1"/>
 
-  <releases>
-    <release version="1.0.1" date="2026-12-20"/>
-    <release version="1.0.0" date="2026-12-20"/>
-  </releases>
 </component>

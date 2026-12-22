@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Shared helpers for the LayerLedger adversarial ("system-breaking") test suite.
+"""Shared helpers for the LayerBidder adversarial ("system-breaking") test suite.
 
 Design rules:
-- Every test runs the real compiled binary (`target/debug/layerledger`).
+- Every test runs the real compiled binary (`target/debug/layerbidder`).
 - Every test runs inside a sandboxed HOME/XDG tree so the developer's real
-  `~/.local/share/layer-ledger` database can never be touched.
+  `~/.local/share/layer-bidder` database can never be touched.
 - Every subprocess has a timeout: a hang is a failure.
 - Exit code 101 or "panicked" on stderr is always a failure (Rust panic).
 - Tests prefer hostile inputs: corrupt archives, malformed XML, hostile
@@ -25,7 +25,7 @@ import unittest
 import zipfile
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
-BINARY = REPO / "target" / "debug" / "layerledger"
+BINARY = REPO / "target" / "debug" / "layerbidder"
 PANIC_EXIT = 101
 
 # Exit codes that count as "handled gracefully".
@@ -41,7 +41,7 @@ def ensure_binary() -> pathlib.Path:
         return BINARY
     if not BINARY.exists():
         subprocess.run(
-            ["cargo", "build", "-p", "layerledger-app"],
+            ["cargo", "build", "-p", "layerbidder-app"],
             cwd=REPO,
             check=True,
             capture_output=True,
@@ -89,7 +89,7 @@ class CliTestCase(unittest.TestCase):
                 timeout=timeout,
             )
         except subprocess.TimeoutExpired:
-            self.fail(f"zaman aşımı ({timeout}s): layerledger {' '.join(args)}")
+            self.fail(f"zaman aşımı ({timeout}s): layerbidder {' '.join(args)}")
 
     # ---- assertions -------------------------------------------------
     def assert_no_panic(self, cp: subprocess.CompletedProcess, msg: str = ""):

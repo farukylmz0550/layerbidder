@@ -4,7 +4,7 @@
 use std::rc::Rc;
 
 use gtk::Button;
-use layerledger_core::model::PrinterProfile;
+use layerbidder_core::model::PrinterProfile;
 use libadwaita::prelude::*;
 use libadwaita::{ActionRow, AlertDialog, EntryRow, ResponseAppearance, SpinRow};
 

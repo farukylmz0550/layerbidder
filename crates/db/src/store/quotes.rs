@@ -3,7 +3,7 @@
 //! Each quote stores the priced calculation snapshot (including the
 //! discount) so it survives print deletion and formula changes.
 
-use layerledger_core::model::Quote;
+use layerbidder_core::model::Quote;
 use rusqlite::params;
 
 use crate::error::{DbError, Result};
@@ -119,8 +119,8 @@ fn row_to_quote(row: &rusqlite::Row<'_>) -> rusqlite::Result<Quote> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use layerledger_core::calc::CalculationResult;
-    use layerledger_core::model::{PrintFilamentUsage, PrintRecord};
+    use layerbidder_core::calc::CalculationResult;
+    use layerbidder_core::model::{PrintFilamentUsage, PrintRecord};
 
     fn sample_quote() -> Quote {
         let mut calculation = CalculationResult::default();

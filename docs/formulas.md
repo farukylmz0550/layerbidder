@@ -1,6 +1,6 @@
 # Formulas
 
-Cost calculation is not hardcoded in LayerLedger. All arithmetic comes
+Cost calculation is not hardcoded in LayerBidder. All arithmetic comes
 from TOML formula files evaluated with `evalexpr`, so the user can change
 the calculation logic without recompiling.
 
@@ -10,7 +10,7 @@ Order (the first valid source wins):
 
 1. External `.toml` selected via Settings → *Choose formula file*
    (the `formula_path` setting in the database).
-2. `~/.config/layer-ledger/formulas.toml`
+2. `~/.config/layer-bidder/formulas.toml`
 3. The default embedded in the application (`formulas/default.toml`).
 
 If the file is broken, the app falls back to the embedded default and
@@ -148,13 +148,13 @@ selected language.
 
 ```sh
 # Validate the embedded defaults
-layerledger --validate-formulas default
+layerbidder --validate-formulas default
 
 # Validate your own file
-layerledger --validate-formulas ~/myformulas.toml
+layerbidder --validate-formulas ~/myformulas.toml
 
 # Calculate (with JSON input)
-layerledger --calc input.json --formulas ~/myformulas.toml
+layerbidder --calc input.json --formulas ~/myformulas.toml
 ```
 
 The `--calc` input contains `printer`, `duration_hours`, `electricity_price`,

@@ -1,9 +1,9 @@
 [Desktop Entry]
-Name=LayerLedger
+Name=LayerBidder
 GenericName=3D Print Cost Calculator
 Comment=Calculate 3D print costs and track production
-Exec=layerledger
-Icon=io.github.farukylmz0550.layerledger
+Exec=layerbidder
+Icon=io.github.farukylmz0550.layerbidder
 Terminal=false
 Type=Application
 Categories=Utility;

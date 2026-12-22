@@ -1,4 +1,4 @@
-//! LayerLedger core — everything that must stay independent of GTK.
+//! LayerBidder core — everything that must stay independent of GTK.
 //!
 //! Modules:
 //! - [`model`]: plain data types shared across the application.

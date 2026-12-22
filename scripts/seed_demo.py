@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Seed a sandboxed LayerLedger database with demo data for screenshots.
+"""Seed a sandboxed LayerBidder database with demo data for screenshots.
 
 Usage:
     seed_demo.py <sandbox-dir>
 
 The sandbox is a throwaway HOME-like tree; the database is expected at
-``<sandbox>/share/layer-ledger/layerledger.db`` and its schema must
-already exist (run ``layerledger --db-check`` with the same
+``<sandbox>/share/layer-bidder/layerbidder.db`` and its schema must
+already exist (run ``layerbidder --db-check`` with the same
 ``XDG_DATA_HOME`` first).
 
 Everything is written in English (the screenshots are taken with the UI
@@ -127,7 +127,7 @@ def price_snapshot(
 
 def main() -> int:
     sandbox = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/opencode/ll-shots")
-    db_path = sandbox / "share" / "layer-ledger" / "layerledger.db"
+    db_path = sandbox / "share" / "layer-bidder" / "layerbidder.db"
     if not db_path.exists():
         print(f"veritabanı yok: {db_path} (önce --db-check çalıştırın)", file=sys.stderr)
         return 1
@@ -193,11 +193,11 @@ def main() -> int:
             "waste_rate": str(WASTE_RATE),
             "profit_rate": str(PROFIT_RATE),
             "theme": "light",
-            "company_name": "LayerLedger Workshop",
+            "company_name": "LayerBidder Workshop",
             "company_address": "42 Maker Street, Portland",
             "company_tax_id": "12-3456789",
             "company_phone": "+1 555 0100",
-            "company_email": "hello@layerledger.example",
+            "company_email": "hello@layerbidder.example",
         }
         for key, value in settings.items():
             con.execute(

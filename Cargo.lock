@@ -1098,14 +1098,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "layerledger-app"
+name = "layerbidder-app"
 version = "1.0.1"
 dependencies = [
  "dirs",
  "env_logger",
  "gtk4",
- "layerledger-core",
- "layerledger-db",
+ "layerbidder-core",
+ "layerbidder-db",
  "libadwaita",
  "log",
  "serde",
@@ -1114,7 +1114,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "layerledger-core"
+name = "layerbidder-core"
 version = "1.0.1"
 dependencies = [
  "evalexpr",
@@ -1128,10 +1128,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "layerledger-db"
+name = "layerbidder-db"
 version = "1.0.1"
 dependencies = [
- "layerledger-core",
+ "layerbidder-core",
  "log",
  "rusqlite",
  "serde",
@@ -1140,7 +1140,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "layerledger-report"
+name = "layerbidder-report"
 version = "1.0.1"
 dependencies = [
  "printpdf",

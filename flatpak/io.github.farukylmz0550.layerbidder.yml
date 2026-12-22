@@ -1,10 +1,10 @@
-app-id: io.github.farukylmz0550.layerledger
+app-id: io.github.farukylmz0550.layerbidder
 runtime: org.gnome.Platform
 runtime-version: '51'
 sdk: org.gnome.Sdk
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.rust-stable
-command: layerledger
+command: layerbidder
 
 finish-args:
   # Window system + GPU acceleration.
@@ -19,10 +19,10 @@ finish-args:
 build-options:
   append-path: /usr/lib/sdk/rust-stable/bin
   env:
-    CARGO_HOME: /run/build/layerledger/cargo
+    CARGO_HOME: /run/build/layerbidder/cargo
 
 modules:
-  - name: layerledger
+  - name: layerbidder
     buildsystem: simple
     build-commands:
       # crates.io is replaced by the vendored sources from
@@ -30,13 +30,13 @@ modules:
       - cargo build --release --offline --workspace
         --config 'source.crates-io.replace-with="vendored-sources"'
         --config 'source.vendored-sources.directory="cargo/vendor"'
-      - install -Dm755 target/release/layerledger /app/bin/layerledger
-      - install -Dm644 flatpak/io.github.farukylmz0550.layerledger.desktop
-        /app/share/applications/io.github.farukylmz0550.layerledger.desktop
-      - install -Dm644 flatpak/io.github.farukylmz0550.layerledger.metainfo.xml
-        /app/share/metainfo/io.github.farukylmz0550.layerledger.metainfo.xml
-      - install -Dm644 symbols/layerledger_master.svg
-        /app/share/icons/hicolor/scalable/apps/io.github.farukylmz0550.layerledger.svg
+      - install -Dm755 target/release/layerbidder /app/bin/layerbidder
+      - install -Dm644 flatpak/io.github.farukylmz0550.layerbidder.desktop
+        /app/share/applications/io.github.farukylmz0550.layerbidder.desktop
+      - install -Dm644 flatpak/io.github.farukylmz0550.layerbidder.metainfo.xml
+        /app/share/metainfo/io.github.farukylmz0550.layerbidder.metainfo.xml
+      - install -Dm644 symbols/layerbidder_master.svg
+        /app/share/icons/hicolor/scalable/apps/io.github.farukylmz0550.layerbidder.svg
     sources:
       - type: dir
         path: ..

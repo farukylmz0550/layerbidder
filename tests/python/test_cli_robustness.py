@@ -31,7 +31,7 @@ class CliRobustness(CliTestCase):
     def test_version(self):
         cp = self.cli("--version")
         self.assert_ok(cp, "--version")
-        self.assertIn("layerledger", cp.stdout)
+        self.assertIn("layerbidder", cp.stdout)
 
     def test_unknown_flag(self):
         cp = self.cli("--kimsenin-hatasi")

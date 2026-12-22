@@ -1,6 +1,6 @@
 //! Filament persistence.
 
-use layerledger_core::model::Filament;
+use layerbidder_core::model::Filament;
 use rusqlite::params;
 
 use crate::error::{DbError, Result};

@@ -1,4 +1,4 @@
-//! LayerLedger application entry point.
+//! LayerBidder application entry point.
 //!
 //! Builds the main window with GNOME HIG sidebar navigation
 //! (`AdwNavigationSplitView`, >5 equal views), a shared header bar and
@@ -17,7 +17,7 @@ use libadwaita::{
 use i18n::tr;
 use state::AppCtx;
 
-const APP_ID: &str = "io.github.farukylmz0550.layerledger";
+const APP_ID: &str = "io.github.farukylmz0550.layerbidder";
 
 /// (stack id, sidebar label, icon name, header title)
 const PAGES: &[(&str, &str, &str, &str)] = &[
@@ -53,7 +53,7 @@ fn build_window(app: &Application) {
         .application(app)
         .default_width(1024)
         .default_height(600)
-        .title("LayerLedger")
+        .title("LayerBidder")
         .build();
 
     // ---- Content: header + page stack --------------------------------
@@ -77,7 +77,7 @@ fn build_window(app: &Application) {
     toolbar.set_content(Some(&stack));
 
     let content_page = NavigationPage::builder()
-        .title("LayerLedger")
+        .title("LayerBidder")
         .child(&toolbar)
         .build();
 
@@ -103,7 +103,7 @@ fn build_window(app: &Application) {
         .child(&sidebar_list)
         .build();
     let sidebar_page = NavigationPage::builder()
-        .title("LayerLedger")
+        .title("LayerBidder")
         .child(&sidebar_scroll)
         .build();
 
@@ -141,7 +141,7 @@ fn wire_navigation(sidebar_list: &gtk::ListBox, stack: &gtk::Stack, title_label:
 
     // Screenshot/dev aid: open a specific sidebar page at startup.
     // Unknown values are ignored and the first page is selected.
-    let start = std::env::var("LAYERLEDGER_START_PAGE")
+    let start = std::env::var("LAYERBIDDER_START_PAGE")
         .ok()
         .and_then(|slug| PAGES.iter().position(|(id, _, _, _)| *id == slug))
         .unwrap_or(0) as i32;

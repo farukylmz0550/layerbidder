@@ -1,6 +1,6 @@
 # Reading 3MF
 
-3MF is a ZIP archive (an OPC package). LayerLedger does not render mesh
+3MF is a ZIP archive (an OPC package). LayerBidder does not render mesh
 data; it only reads the **metadata** the slicer wrote into the archive
 and prepares it for cost calculation.
 
@@ -88,7 +88,7 @@ file; enter it manually”. Missing time is warned about the same way.
 ## Command line
 
 ```sh
-layerledger --import model.3mf
+layerbidder --import model.3mf
 ```
 
 The output is the `ExtractedMetadata` structure as JSON (the same data as

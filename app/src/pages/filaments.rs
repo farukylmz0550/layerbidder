@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use gtk::Button;
-use layerledger_core::model::Filament;
+use layerbidder_core::model::Filament;
 use libadwaita::prelude::*;
 use libadwaita::{ActionRow, AlertDialog, EntryRow, ResponseAppearance, SpinRow};
 

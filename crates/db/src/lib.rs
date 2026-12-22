@@ -1,4 +1,4 @@
-//! LayerLedger persistence — SQLite database, migrations and backups.
+//! LayerBidder persistence — SQLite database, migrations and backups.
 
 pub mod error;
 pub mod migrations;

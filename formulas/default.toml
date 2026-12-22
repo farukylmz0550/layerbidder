@@ -1,6 +1,6 @@
-# LayerLedger varsayılan formülleri
+# LayerBidder varsayılan formülleri
 # Bu dosya uygulama ile birlikte gömülü gelir; kullanıcı kopyasını
-# ~/.config/layerledger/formulas.toml üzerinde düzenleyebilir.
+# ~/.config/layer-bidder/formulas.toml üzerinde düzenleyebilir.
 # "Varsayılana dön" butonu içeriği geri yükler.
 #
 # Kullanılabilir değişkenler için: docs/formulas.md

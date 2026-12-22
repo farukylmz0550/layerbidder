@@ -1,12 +1,12 @@
-# AGENTS.md — LayerLedger Geliştirme Talimatları
+# AGENTS.md — LayerBidder Geliştirme Talimatları
 
 Bu dosya, bu depoda çalışan her ajan/oturum için geçerlidir.
 
 ## Proje Özeti
 
-`layerledger`, 3D baskı maliyet hesabı ve üretim takibi için native GNOME
+`layerbidder`, 3D baskı maliyet hesabı ve üretim takibi için native GNOME
 masaüstü uygulaması. Rust backend + GTK4/libadwaita UI. Tamamen offline,
-kişisel kullanım. Hedef repo: `farukylmz0550/layerledger` (**private**).
+kişisel kullanım. Hedef repo: `farukylmz0550/layerbidder`.
 
 ## Temel Kurallar
 
@@ -31,13 +31,13 @@ kişisel kullanım. Hedef repo: `farukylmz0550/layerledger` (**private**).
 ## Mimari
 
 ```
-layerledger/
+layerbidder/
 ├── Cargo.toml             # workspace
 ├── crates/
 │   ├── core/              # GTK'siz: model, threemf, formula, calc
 │   ├── db/                # SQLite (rusqlite, bundled) + migration + store
 │   └── report/            # PDF / XLSX
-├── app/                   # GTK4 + libadwaita (bin: layerledger)
+├── app/                   # GTK4 + libadwaita (bin: layerbidder)
 ├── data/                  # .desktop, gresource, geçici ikon
 ├── formulas/default.toml  # gömülü varsayılan formüller
 └── docs/                  # formül ve 3MF dokümanı, kararlar
@@ -69,9 +69,9 @@ layerledger/
 
 ## Veri & Dosya Yolları
 
-- Veritabanı: `~/.local/share/layer-ledger/layerledger.db`
+- Veritabanı: `~/.local/share/layer-bidder/layerbidder.db`
   (WAL, `foreign_keys=ON`, numaralı migration'lar transaction içinde)
-- Formüller: `~/.config/layer-ledger/formulas.toml`
+- Formüller: `~/.config/layer-bidder/formulas.toml`
   (yoksa gömülü `formulas/default.toml` kullanılır)
 - Yedek: ZIP içinde DB + formüller + ayarlar (manifest + sürüm)
 

@@ -5,7 +5,7 @@
 use std::rc::Rc;
 
 use gtk::Button;
-use layerledger_core::model::PrintRecord;
+use layerbidder_core::model::PrintRecord;
 use libadwaita::prelude::*;
 use libadwaita::{ActionRow, AlertDialog, ResponseAppearance};
 

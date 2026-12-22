@@ -7,7 +7,7 @@
 
 use std::rc::Rc;
 
-use layerledger_core::model::PrintRecord;
+use layerbidder_core::model::PrintRecord;
 use libadwaita::prelude::*;
 
 use crate::i18n::{tr, trf};

@@ -1,6 +1,6 @@
 //! Printer profile persistence.
 
-use layerledger_core::model::PrinterProfile;
+use layerbidder_core::model::PrinterProfile;
 use rusqlite::params;
 
 use crate::error::{DbError, Result};

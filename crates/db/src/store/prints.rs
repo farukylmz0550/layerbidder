@@ -3,7 +3,7 @@
 //! Saves store a full calculation snapshot as JSON so history stays
 //! truthful even if formulas or profiles change later.
 
-use layerledger_core::model::{PrintFilamentUsage, PrintRecord};
+use layerbidder_core::model::{PrintFilamentUsage, PrintRecord};
 use rusqlite::params;
 
 use crate::error::{DbError, Result};
@@ -182,8 +182,8 @@ fn row_to_print_header(row: &rusqlite::Row<'_>) -> rusqlite::Result<PrintRecord>
 #[cfg(test)]
 mod tests {
     use super::*;
-    use layerledger_core::calc::CalculationResult;
-    use layerledger_core::model::{Filament, PrinterProfile, PrintFilamentUsage};
+    use layerbidder_core::calc::CalculationResult;
+    use layerbidder_core::model::{Filament, PrinterProfile, PrintFilamentUsage};
 
     fn sample_print(title: &str) -> PrintRecord {
         PrintRecord {
